@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ivory: #FAF7F2;
+  --color-cream: #F3EDE4;
+  --color-beige: #EAE1D5;
+  --color-greige: #D4C9BC;
+  --color-mocha: #7A6658;
+  --color-charcoal: #1F1B1A;
+  --color-blush: #EBC8CF;
+  --color-lavender: #DDD4EC;
+  --color-sky: #CBDCE8;
+  --color-mint: #CDE0D5;
+  --color-danger: #9F2D37;
+  --color-success: #2D6A4F;
+  --color-warning: #9A6700;
+
+  --font-sans: "Cambria", var(--font-noto-serif), Georgia, "Times New Roman", serif;
+  --font-display: "Cambria", var(--font-noto-serif), Georgia, "Times New Roman", serif;
+  --font-serif: "Cambria", var(--font-noto-serif), Georgia, "Times New Roman", serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #FAF7F2;
+    color: #1F1B1A;
+    font-family: "Cambria", var(--font-noto-serif), Georgia, "Times New Roman", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  table,
+  input,
+  select,
+  textarea,
+  button {
+    font-family: inherit;
+  }
+}
+
+.tabular-nums-lining {
+  font-variant-numeric: lining-nums tabular-nums;
+}

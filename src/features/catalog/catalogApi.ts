@@ -1,0 +1,82 @@
+import { apiRequest } from "@/lib/apiClient";
+import type {
+  AddProductImageRequest,
+  Category,
+  ProductDetail,
+  ProductImage,
+  ProductSummary,
+  ProductVariant,
+  UpsertCategoryRequest,
+  UpsertProductRequest,
+  UpsertVariantRequest,
+} from "@/types/api";
+import type { PageResponse } from "@/types/pagination";
+
+export function listAdminCategories(): Promise<Category[]> {
+  return apiRequest<Category[]>("/api/v1/admin/categories");
+}
+
+export function createCategory(request: UpsertCategoryRequest): Promise<Category> {
+  return apiRequest<Category>("/api/v1/admin/categories", {
+    method: "POST",
+    body: request,
+  });
+}
+
+export function updateCategory(categoryId: number, request: UpsertCategoryRequest): Promise<Category> {
+  return apiRequest<Category>(`/api/v1/admin/categories/${categoryId}`, {
+    method: "PATCH",
+    body: request,
+  });
+}
+
+export function listAdminProducts(page: number, size: number): Promise<PageResponse<ProductSummary>> {
+  return apiRequest<PageResponse<ProductSummary>>("/api/v1/admin/products", {
+    query: { page, size },
+  });
+}
+
+export function createProduct(request: UpsertProductRequest): Promise<ProductDetail> {
+  return apiRequest<ProductDetail>("/api/v1/admin/products", {
+    method: "POST",
+    body: request,
+  });
+}
+
+export function updateProduct(productId: number, request: UpsertProductRequest): Promise<ProductDetail> {
+  return apiRequest<ProductDetail>(`/api/v1/admin/products/${productId}`, {
+    method: "PATCH",
+    body: request,
+  });
+}
+
+export function softDeleteProduct(productId: number): Promise<void> {
+  return apiRequest<void>(`/api/v1/admin/products/${productId}`, {
+    method: "DELETE",
+  });
+}
+
+export function getProductBySlug(slug: string): Promise<ProductDetail> {
+  return apiRequest<ProductDetail>(`/api/v1/products/${encodeURIComponent(slug)}`);
+}
+
+export function createVariant(productId: number, request: UpsertVariantRequest): Promise<ProductVariant> {
+  return apiRequest<ProductVariant>(`/api/v1/admin/products/${productId}/variants`, {
+    method: "POST",
+    body: request,
+  });
+}
+
+export function updateVariant(variantId: number, request: UpsertVariantRequest): Promise<ProductVariant> {
+  return apiRequest<ProductVariant>(`/api/v1/admin/variants/${variantId}`, {
+    method: "PATCH",
+    body: request,
+  });
+}
+
+export function addProductImage(productId: number, request: AddProductImageRequest): Promise<ProductImage> {
+  return apiRequest<ProductImage>(`/api/v1/admin/products/${productId}/images`, {
+    method: "POST",
+    body: request,
+  });
+}
