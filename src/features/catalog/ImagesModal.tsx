@@ -74,6 +74,16 @@ function ImagesContent({ product }: { product: ProductSummary }) {
     const parsedDisplayOrder = Number(displayOrder);
     if (!trimmedUrl) errors.imageUrl = "Vui lòng nhập URL hình ảnh.";
     else if (trimmedUrl.length > 500) errors.imageUrl = "URL hình ảnh tối đa 500 ký tự.";
+    else {
+      try {
+        const parsed = new URL(trimmedUrl);
+        if (parsed.protocol !== "https:") {
+          errors.imageUrl = "URL hình ảnh phải dùng https:// (không chấp nhận http:// hay javascript:).";
+        }
+      } catch {
+        errors.imageUrl = "URL hình ảnh không hợp lệ. Vui lòng nhập địa chỉ https:// hợp lệ.";
+      }
+    }
     if (colorName.trim().length > 60) errors.colorName = "Tên màu tối đa 60 ký tự.";
     if (altText.trim().length > 255) errors.altText = "Văn bản thay thế tối đa 255 ký tự.";
     if (!Number.isInteger(parsedDisplayOrder) || parsedDisplayOrder < 0) {

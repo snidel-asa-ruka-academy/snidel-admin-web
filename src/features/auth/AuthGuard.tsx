@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { setApiClientHandlers } from "@/lib/apiClient";
 import { getErrorMessage, isAccountLockedError } from "@/lib/formErrors";
 import { clearStaffSession, getStaffSession } from "@/lib/staffSession";
@@ -16,6 +17,7 @@ const SESSION_EXPIRED_MESSAGE = "Phiên đăng nhập đã hết hạn. Vui lòn
 
 export function AuthGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const status = useAuthStore((state) => state.status);
   const setStatus = useAuthStore((state) => state.setStatus);
   const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
@@ -26,6 +28,8 @@ export function AuthGuard({ children }: { children: ReactNode }) {
     let active = true;
 
     const redirectToLogin = (message: string | null) => {
+      void queryClient.cancelQueries();
+      queryClient.clear();
       clearStaffSession();
       resetSession();
       setAccessDeniedMessage(message);
@@ -77,7 +81,7 @@ export function AuthGuard({ children }: { children: ReactNode }) {
       active = false;
       setApiClientHandlers({});
     };
-  }, [router, resetSession, setAccessDeniedMessage, setAuthenticated, setStatus]);
+  }, [queryClient, router, resetSession, setAccessDeniedMessage, setAuthenticated, setStatus]);
 
   if (status !== "authenticated") {
     return (

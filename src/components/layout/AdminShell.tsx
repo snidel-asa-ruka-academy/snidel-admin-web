@@ -14,6 +14,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { clearStaffSession } from "@/lib/staffSession";
 import { USER_ROLE_LABELS } from "@/lib/format";
 import { userRoleTone } from "@/lib/statusTone";
@@ -53,6 +54,7 @@ function isActivePath(pathname: string, href: string): boolean {
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const profile = useAuthStore((state) => state.profile);
   const resetSession = useAuthStore((state) => state.resetSession);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -66,6 +68,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pageTitle = resolvePageTitle(pathname);
 
   const handleLogout = () => {
+    void queryClient.cancelQueries();
+    queryClient.clear();
     clearStaffSession();
     resetSession();
     router.replace("/login");
