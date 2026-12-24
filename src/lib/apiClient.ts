@@ -1,7 +1,7 @@
 import { getStaffAccessToken } from "@/lib/staffSession";
 import { ApiError, type ProblemDetail } from "@/types/problemDetail";
 
-const DEFAULT_API_BASE_URL = "https://store-api-production-4dc20049.up.railway.app";
+const DEFAULT_API_BASE_URL = "https://snidel-store-api.onrender.com";
 
 export function getApiBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
