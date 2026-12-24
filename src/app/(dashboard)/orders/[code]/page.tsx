@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ImagePlus, PackageCheck, RotateCcw, Truck, XCircle } from "lucide-react";
+import { ArrowLeft, ImagePlus, PackageCheck, Printer, RotateCcw, Truck, XCircle } from "lucide-react";
 import {
   ACTOR_TYPE_LABELS,
   formatDateTimeVN,
@@ -25,6 +25,7 @@ import type { Shipment, TransitionOrderStatusRequest } from "@/types/api";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import { RefreshButton } from "@/components/ui/RefreshButton";
 import { StateView } from "@/components/ui/StateView";
 import { Textarea } from "@/components/ui/Textarea";
 import { RefundModal } from "@/features/orders/RefundModal";
@@ -48,7 +49,6 @@ export default function OrderDetailPage() {
   const params = useParams<{ code: string }>();
   const orderCode = typeof params?.code === "string" ? params.code : "";
 
-  const detailQuery = useOrderDetailQuery(orderCode);
   const transitionMutation = useTransitionOrderStatusMutation(orderCode);
   const createShipmentMutation = useCreateShipmentMutation(orderCode);
 
@@ -71,6 +71,13 @@ export default function OrderDetailPage() {
   });
   const [refundOpen, setRefundOpen] = useState(false);
   const [refundDefaultReason, setRefundDefaultReason] = useState<string | undefined>(undefined);
+
+  const anyModalOpen = rejectOpen || failureOpen || shipmentModal.open || refundOpen;
+  const detailQuery = useOrderDetailQuery(
+    orderCode,
+    true,
+    anyModalOpen ? false : undefined,
+  );
 
   const submitTransition = async (
     request: TransitionOrderStatusRequest,
@@ -206,13 +213,13 @@ export default function OrderDetailPage() {
     <div className="space-y-6">
       <Link
         href="/orders"
-        className="inline-flex min-h-[44px] items-center gap-2 text-sm text-mocha transition-colors hover:text-charcoal"
+        className="inline-flex min-h-[44px] items-center gap-2 text-sm text-mocha transition-colors hover:text-charcoal print:hidden"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Danh sách đơn hàng
       </Link>
 
-      <section className="rounded-2xl border border-greige bg-white p-5 sm:p-6">
+      <section className="rounded-2xl border border-greige bg-white p-5 sm:p-6 print:border-0 print:p-0">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-mocha">Mã đơn hàng</p>
@@ -231,11 +238,29 @@ export default function OrderDetailPage() {
             <Badge tone={paymentStatusTone(order.paymentStatus)}>
               {PAYMENT_STATUS_LABELS[order.paymentStatus]}
             </Badge>
+            <div className="flex items-center gap-2 print:hidden">
+              <RefreshButton
+                onRefresh={() => void detailQuery.refetch()}
+                isFetching={detailQuery.isFetching}
+                dataUpdatedAt={detailQuery.dataUpdatedAt}
+              />
+              <Button
+                variant="secondary"
+                shape="rounded"
+                size="sm"
+                onClick={() => window.print()}
+                aria-label="In hóa đơn"
+                title="In hóa đơn"
+              >
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                <span>In hóa đơn</span>
+              </Button>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-greige bg-white p-5 sm:p-6">
+      <section className="space-y-4 rounded-2xl border border-greige bg-white p-5 sm:p-6 print:hidden">
         <h3 className="text-lg font-semibold text-charcoal">Thao tác xử lý</h3>
 
         {feedback ? (
@@ -346,7 +371,7 @@ export default function OrderDetailPage() {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="space-y-4 rounded-2xl border border-greige bg-white p-5 sm:p-6">
+        <section className="space-y-4 rounded-2xl border border-greige bg-white p-5 sm:p-6 print:break-inside-avoid print:border-greige/60">
           <h3 className="text-lg font-semibold text-charcoal">Thông tin người nhận</h3>
           <dl className="space-y-3">
             <InfoRow label="Họ tên">{order.recipientName}</InfoRow>
@@ -358,7 +383,7 @@ export default function OrderDetailPage() {
           </dl>
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-greige bg-white p-5 sm:p-6">
+        <section className="space-y-4 rounded-2xl border border-greige bg-white p-5 sm:p-6 print:break-inside-avoid print:border-greige/60">
           <h3 className="text-lg font-semibold text-charcoal">Thanh toán &amp; tổng quan</h3>
           <dl className="space-y-3">
             <InfoRow label="Tạm tính">
@@ -498,7 +523,7 @@ export default function OrderDetailPage() {
                     <span className="tabular-nums-lining">{formatDateTimeVN(shipment.createdAt)}</span>
                   </InfoRow>
                 </dl>
-                <div className="flex justify-end">
+                <div className="flex justify-end print:hidden">
                   <Button
                     variant="secondary"
                     shape="rounded"

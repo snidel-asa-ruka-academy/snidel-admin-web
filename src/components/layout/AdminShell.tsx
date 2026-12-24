@@ -110,7 +110,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-ivory">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-greige bg-cream lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-greige bg-cream lg:flex print:hidden">
         {renderBrand()}
         {renderNav()}
         <div className="border-t border-greige p-4">
@@ -145,8 +145,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-greige bg-ivory/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
+      <div className="lg:pl-64 print:pl-0">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-greige bg-ivory/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8 print:hidden">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -183,7 +183,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8 print:max-w-none print:p-0">{children}</main>
       </div>
     </div>
   );

@@ -41,3 +41,71 @@
 .tabular-nums-lining {
   font-variant-numeric: lining-nums tabular-nums;
 }
+
+/* ponytail: print stylesheet for order detail invoice; scope grows only if more printable pages need it. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #1F1B1A !important;
+  }
+
+  /* Hide app chrome and interactive overlays. */
+  aside,
+  header,
+  nav,
+  [role="dialog"] {
+    display: none !important;
+  }
+
+  /* Neutralise screen-only layout chrome. */
+  .min-h-screen {
+    min-height: 0 !important;
+  }
+
+  .lg\:pl-64,
+  .max-w-7xl {
+    padding-left: 0 !important;
+    max-width: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 1rem !important;
+  }
+
+  section,
+  table,
+  tr,
+  dl {
+    box-shadow: none !important;
+  }
+
+  section {
+    break-inside: avoid;
+    border-radius: 0 !important;
+  }
+
+  table {
+    min-width: 0 !important;
+    font-size: 11px;
+  }
+
+  th,
+  td {
+    padding: 6px 8px !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+}

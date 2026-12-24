@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
@@ -23,6 +23,8 @@ const SIZE_CLASSES: Record<"md" | "lg" | "xl", string> = {
 export function Modal({ open, title, description, onClose, children, footer, size = "lg" }: ModalProps) {
   const [mounted, setMounted] = useState(false);
   const titleId = useId();
+  const descriptionId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -30,6 +32,8 @@ export function Modal({ open, title, description, onClose, children, footer, siz
 
   useEffect(() => {
     if (!open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         onClose();
@@ -41,32 +45,40 @@ export function Modal({ open, title, description, onClose, children, footer, siz
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
+      previouslyFocused?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open, onClose, mounted]);
 
   if (!open || !mounted) {
     return null;
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 print:hidden">
       <div
         className="absolute inset-0 bg-charcoal/40 backdrop-blur-[2px]"
         onClick={onClose}
         aria-hidden="true"
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-greige bg-ivory p-6 shadow-lg ${SIZE_CLASSES[size]}`}
+        aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
+        className={`relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-greige bg-ivory p-6 shadow-lg focus:outline-none ${SIZE_CLASSES[size]}`}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <h2 id={titleId} className="text-lg font-semibold text-charcoal">
               {title}
             </h2>
-            {description ? <p className="mt-1 text-xs text-mocha">{description}</p> : null}
+            {description ? (
+              <p id={descriptionId} className="mt-1 text-xs text-mocha">
+                {description}
+              </p>
+            ) : null}
           </div>
           <button
             type="button"

@@ -75,11 +75,16 @@ export function useRefundQueueQuery(enabled: boolean) {
   });
 }
 
-export function useOrderDetailQuery(orderCode: string, enabled = true) {
+export function useOrderDetailQuery(
+  orderCode: string,
+  enabled = true,
+  refetchInterval?: number | false,
+) {
   return useQuery({
     queryKey: ["admin", "order", orderCode],
     queryFn: () => getOrderDetail(orderCode),
     enabled: enabled && Boolean(orderCode),
+    ...(refetchInterval !== undefined ? { refetchInterval } : {}),
   });
 }
 
