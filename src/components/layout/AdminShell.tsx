@@ -4,12 +4,14 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BellRing,
   FolderTree,
   LayoutDashboard,
   LogOut,
   Menu,
   MessageSquareText,
   Package,
+  RotateCcw,
   ShoppingBag,
   Ticket,
   Users,
@@ -33,6 +35,8 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Tổng quan", icon: LayoutDashboard },
   { href: "/orders", label: "Đơn hàng", icon: ShoppingBag },
+  { href: "/restock", label: "Chờ hàng về", icon: BellRing },
+  { href: "/returns", label: "Đổi / Trả hàng", icon: RotateCcw },
   { href: "/products", label: "Sản phẩm", icon: Package },
   { href: "/categories", label: "Danh mục", icon: FolderTree },
   { href: "/vouchers", label: "Voucher", icon: Ticket },
@@ -44,6 +48,8 @@ function resolvePageTitle(pathname: string): string {
   if (pathname === "/") return "Tổng quan";
   if (pathname.startsWith("/orders/")) return "Chi tiết đơn hàng";
   if (pathname.startsWith("/orders")) return "Đơn hàng";
+  if (pathname.startsWith("/restock")) return "Chờ hàng về";
+  if (pathname.startsWith("/returns")) return "Đổi / Trả hàng";
   if (pathname.startsWith("/products")) return "Sản phẩm";
   if (pathname.startsWith("/categories")) return "Danh mục";
   if (pathname.startsWith("/vouchers")) return "Voucher";
