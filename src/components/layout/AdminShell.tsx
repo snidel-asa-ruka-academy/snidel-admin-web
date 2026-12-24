@@ -14,6 +14,7 @@ import {
   RotateCcw,
   ShoppingBag,
   Ticket,
+  UserCheck,
   Users,
   X,
   type LucideIcon,
@@ -41,6 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/categories", label: "Danh mục", icon: FolderTree },
   { href: "/vouchers", label: "Voucher", icon: Ticket },
   { href: "/reviews", label: "Đánh giá", icon: MessageSquareText },
+  { href: "/customers", label: "Khách hàng", icon: UserCheck },
   { href: "/users", label: "Tài khoản nhân sự", icon: Users, adminOnly: true },
 ];
 
@@ -54,6 +56,7 @@ function resolvePageTitle(pathname: string): string {
   if (pathname.startsWith("/categories")) return "Danh mục";
   if (pathname.startsWith("/vouchers")) return "Voucher";
   if (pathname.startsWith("/reviews")) return "Đánh giá";
+  if (pathname.startsWith("/customers")) return "Khách hàng";
   if (pathname.startsWith("/users")) return "Tài khoản nhân sự";
   return "Quản trị nội bộ";
 }

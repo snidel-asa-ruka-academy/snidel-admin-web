@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { RotateCcw } from "lucide-react";
+import { Download, RotateCcw } from "lucide-react";
+import { getApiBaseUrl } from "@/lib/apiClient";
+import { getStaffAccessToken } from "@/lib/staffSession";
 import {
   formatDateTimeVN,
   formatVnd,
@@ -127,6 +129,8 @@ export default function OrdersPage() {
   const [paymentFilter, setPaymentFilter] = useState<string>("");
   const [page, setPage] = useState(0);
   const [refundPage, setRefundPage] = useState(0);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const ordersQuery = useAdminOrdersQuery(
     {
@@ -143,6 +147,50 @@ export default function OrdersPage() {
     setQuickTab(nextTab);
     setPage(0);
     setRefundPage(0);
+  };
+
+  const handleExportCsv = async () => {
+    setExportError(null);
+    setIsExporting(true);
+    try {
+      const url = new URL(`${getApiBaseUrl()}/api/v1/admin/orders/export`);
+      if (statusFilter) url.searchParams.set("status", statusFilter);
+      if (paymentFilter) url.searchParams.set("paymentStatus", paymentFilter);
+
+      const headers = new Headers({ Accept: "text/csv" });
+      const accessToken = getStaffAccessToken();
+      if (accessToken) {
+        headers.set("Authorization", `Bearer ${accessToken}`);
+      }
+
+      const response = await fetch(url.toString(), { headers });
+      if (!response.ok) {
+        let message = `Xuất CSV thất bại (HTTP ${response.status}).`;
+        try {
+          const problem = (await response.json()) as { detail?: string; title?: string };
+          message = problem.detail || problem.title || message;
+        } catch {
+          // Giữ thông báo mặc định khi máy chủ không trả về JSON.
+        }
+        throw new Error(message);
+      }
+
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = "snidel-orders.csv";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch (error) {
+      setExportError(
+        getErrorMessage(error, "Không thể xuất CSV đơn hàng. Vui lòng thử lại."),
+      );
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const refundItems = refundQuery.data ?? [];
@@ -172,12 +220,38 @@ export default function OrdersPage() {
             Theo dõi và xử lý đơn hàng COD, SePay; cập nhật trạng thái, vận đơn và hoàn tiền.
           </p>
         </div>
-        <RefreshButton
-          onRefresh={() => void (quickTab === "all" ? ordersQuery.refetch() : refundQuery.refetch())}
-          isFetching={quickTab === "all" ? ordersQuery.isFetching : refundQuery.isFetching}
-          dataUpdatedAt={quickTab === "all" ? ordersQuery.dataUpdatedAt : refundQuery.dataUpdatedAt}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            shape="rounded"
+            size="sm"
+            onClick={() => void handleExportCsv()}
+            isLoading={isExporting}
+            aria-label="Xuất danh sách đơn hàng ra CSV"
+            title="Xuất CSV theo bộ lọc trạng thái hiện tại"
+          >
+            {!isExporting ? <Download className="h-4 w-4" aria-hidden="true" /> : null}
+            <span>{isExporting ? "Đang xuất..." : "Xuất CSV"}</span>
+          </Button>
+          <RefreshButton
+            onRefresh={() => void (quickTab === "all" ? ordersQuery.refetch() : refundQuery.refetch())}
+            isFetching={quickTab === "all" ? ordersQuery.isFetching : refundQuery.isFetching}
+            dataUpdatedAt={quickTab === "all" ? ordersQuery.dataUpdatedAt : refundQuery.dataUpdatedAt}
+          />
+        </div>
       </div>
+
+      {exportError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
+        >
+          <span>{exportError}</span>
+          <Button variant="ghost" size="sm" onClick={() => setExportError(null)}>
+            Đóng
+          </Button>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button
