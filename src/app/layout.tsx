@@ -13,6 +13,7 @@ const notoSerif = Noto_Serif({
 export const metadata: Metadata = {
   title: "SNIDEL × ASA & RUKA — Cổng Quản Trị Nhân Sự",
   description: "Hệ thống quản trị đơn hàng, sản phẩm và nhân sự nội bộ SNIDEL × ASA & RUKA Store",
+  icons: { icon: "/favicon.svg" },
 };
 
 export default function RootLayout({

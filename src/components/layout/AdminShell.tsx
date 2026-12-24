@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquareText,
   Package,
   ShoppingBag,
   Ticket,
@@ -35,6 +36,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/products", label: "Sản phẩm", icon: Package },
   { href: "/categories", label: "Danh mục", icon: FolderTree },
   { href: "/vouchers", label: "Voucher", icon: Ticket },
+  { href: "/reviews", label: "Đánh giá", icon: MessageSquareText },
   { href: "/users", label: "Tài khoản nhân sự", icon: Users, adminOnly: true },
 ];
 
@@ -45,6 +47,7 @@ function resolvePageTitle(pathname: string): string {
   if (pathname.startsWith("/products")) return "Sản phẩm";
   if (pathname.startsWith("/categories")) return "Danh mục";
   if (pathname.startsWith("/vouchers")) return "Voucher";
+  if (pathname.startsWith("/reviews")) return "Đánh giá";
   if (pathname.startsWith("/users")) return "Tài khoản nhân sự";
   return "Quản trị nội bộ";
 }
