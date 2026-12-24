@@ -13,6 +13,7 @@ import {
   SparkBarChart,
   type ChartPoint,
 } from "@/components/dashboard/DashboardCharts";
+import { MerchandisingRadar } from "@/components/dashboard/MerchandisingRadar";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { RefreshButton } from "@/components/ui/RefreshButton";
@@ -549,6 +550,9 @@ export default function DashboardPage() {
               </div>
             )}
           </section>
+
+          {/* AI Merchandising Copilot: Fit Radar & Restock Priority */}
+          <MerchandisingRadar />
         </>
       ) : null}
     </div>

@@ -80,3 +80,35 @@ export function addProductImage(productId: number, request: AddProductImageReque
     body: request,
   });
 }
+
+export interface ProductCopySuggestion {
+  description: string;
+  stylingNote: string;
+  altText: string;
+  detectedMaterial: string;
+}
+
+export interface GenerateProductCopyInput {
+  image: File;
+  productName?: string;
+  editionCode?: string;
+}
+
+export function generateProductCopyFromImage({
+  image,
+  productName,
+  editionCode,
+}: GenerateProductCopyInput): Promise<ProductCopySuggestion> {
+  const formData = new FormData();
+  formData.append("image", image);
+  if (productName?.trim()) {
+    formData.append("productName", productName.trim());
+  }
+  if (editionCode?.trim()) {
+    formData.append("editionCode", editionCode.trim());
+  }
+  return apiRequest<ProductCopySuggestion>("/api/v1/admin/catalog/ai-copy", {
+    method: "POST",
+    body: formData,
+  });
+}

@@ -80,10 +80,14 @@ async function sendRequest<T>(
 
   let bodyToSend: BodyInit | undefined;
   if (options.body !== undefined) {
-    if (!headers.has("Content-Type")) {
-      headers.set("Content-Type", "application/json");
+    if (typeof FormData !== "undefined" && options.body instanceof FormData) {
+      bodyToSend = options.body;
+    } else {
+      if (!headers.has("Content-Type")) {
+        headers.set("Content-Type", "application/json");
+      }
+      bodyToSend = typeof options.body === "string" ? options.body : JSON.stringify(options.body);
     }
-    bodyToSend = typeof options.body === "string" ? options.body : JSON.stringify(options.body);
   }
 
   if (options.auth !== false) {

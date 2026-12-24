@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { Check, Loader2, Sparkles } from "lucide-react";
 import { getErrorMessage, getFieldError } from "@/lib/formErrors";
 import { CATALOG_STATUS_LABELS, EDIT_LABEL_TEXT, slugifyVi } from "@/lib/format";
 import { ApiError } from "@/types/problemDetail";
@@ -18,6 +19,10 @@ import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
 import { StateView } from "@/components/ui/StateView";
 import { Textarea } from "@/components/ui/Textarea";
+import {
+  generateProductCopyFromImage,
+  type ProductCopySuggestion,
+} from "./catalogApi";
 import {
   useAdminCategoriesQuery,
   useCreateProductMutation,
@@ -335,6 +340,14 @@ function ProductForm({
         />
       </div>
 
+      <AiCopywriterBox
+        productName={name}
+        editionCode={editionCode}
+        onApplyDescription={setDescription}
+        onApplyStylingNote={setStylingNote}
+        disabled={submitting}
+      />
+
       <Textarea
         label="Mô tả"
         value={description}
@@ -361,5 +374,283 @@ function ProductForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+const AI_COPY_MAX_BYTES = 5 * 1024 * 1024;
+const AI_COPY_ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+function resolveAiCopyError(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 503 || error.code === "AI_COPY_NOT_CONFIGURED") {
+      return "Tính năng gợi ý mô tả bằng AI chưa được cấu hình trên máy chủ. Vui lòng nhập mô tả thủ công.";
+    }
+    if (error.status === 429) {
+      return error.retryAfterSeconds
+        ? `Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ${error.retryAfterSeconds} giây.`
+        : "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ít phút.";
+    }
+    if (error.status === 400) {
+      return error.detail || "Ảnh không hợp lệ. Vui lòng chọn ảnh JPEG, PNG hoặc WEBP tối đa 5 MB.";
+    }
+    return error.detail || error.title || "Không thể gợi ý mô tả từ ảnh. Vui lòng thử lại.";
+  }
+  return "Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.";
+}
+
+function AiCopywriterBox({
+  productName,
+  editionCode,
+  onApplyDescription,
+  onApplyStylingNote,
+  disabled,
+}: {
+  productName: string;
+  editionCode: string;
+  onApplyDescription: (value: string) => void;
+  onApplyStylingNote: (value: string) => void;
+  disabled: boolean;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [inputKey, setInputKey] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<ProductCopySuggestion | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setError(null);
+    setCopied(false);
+    const nextFile = event.target.files?.[0] ?? null;
+    if (!nextFile) {
+      setFile(null);
+      return;
+    }
+    if (!AI_COPY_ACCEPTED_TYPES.includes(nextFile.type)) {
+      setFile(null);
+      setError("Chỉ hỗ trợ ảnh JPEG, PNG hoặc WEBP.");
+      setInputKey((key) => key + 1);
+      return;
+    }
+    if (nextFile.size > AI_COPY_MAX_BYTES) {
+      setFile(null);
+      setError("Ảnh vượt quá dung lượng 5 MB. Vui lòng chọn ảnh nhỏ hơn.");
+      setInputKey((key) => key + 1);
+      return;
+    }
+    setFile(nextFile);
+  };
+
+  const handleGenerate = async () => {
+    if (!file) {
+      setError("Vui lòng chọn ảnh sản phẩm trước khi gợi ý.");
+      return;
+    }
+    setError(null);
+    setCopied(false);
+    setLoading(true);
+    try {
+      const suggestion = await generateProductCopyFromImage({
+        image: file,
+        productName,
+        editionCode,
+      });
+      setResult(suggestion);
+    } catch (err) {
+      setError(resolveAiCopyError(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCopyAltText = async () => {
+    if (!result?.altText) return;
+    try {
+      await navigator.clipboard.writeText(result.altText);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("Không thể sao chép văn bản thay thế. Vui lòng chọn và sao chép thủ công.");
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-greige bg-cream/60 p-4">
+      <div className="flex items-start gap-2.5">
+        <span
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blush/50 text-charcoal"
+          aria-hidden="true"
+        >
+          <Sparkles className="h-4 w-4" />
+        </span>
+        <div>
+          <h3 className="text-sm font-semibold text-charcoal">AI Copywriter</h3>
+          <p className="mt-0.5 text-xs text-mocha">
+            Tải ảnh sản phẩm (JPEG/PNG/WEBP, tối đa 5 MB) để gợi ý mô tả, ghi chú phối đồ, altText và chất liệu theo giọng văn SNIDEL.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div className="flex-1">
+          <label
+            htmlFor="ai-copy-image"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-mocha"
+          >
+            Ảnh sản phẩm
+          </label>
+          <input
+            key={inputKey}
+            id="ai-copy-image"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleFileChange}
+            disabled={disabled || loading}
+            className="block min-h-[44px] w-full cursor-pointer rounded-xl border border-greige bg-white px-3 py-2 text-sm text-charcoal file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-charcoal file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ivory hover:border-charcoal/40 focus:outline-none focus:border-charcoal disabled:cursor-not-allowed disabled:opacity-60"
+          />
+        </div>
+        <Button
+          variant="secondary"
+          shape="rounded"
+          size="sm"
+          onClick={() => void handleGenerate()}
+          isLoading={loading}
+          disabled={disabled || !file}
+          className="min-h-[44px] sm:shrink-0"
+        >
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          {loading ? "Đang gợi ý..." : "Gợi ý mô tả từ ảnh"}
+        </Button>
+      </div>
+
+      {file ? (
+        <p className="mt-1.5 text-xs text-mocha tabular-nums-lining">
+          Đã chọn: {file.name} ({(file.size / (1024 * 1024)).toFixed(2)} MB)
+        </p>
+      ) : null}
+
+      {error ? (
+        <div
+          role="alert"
+          className="mt-3 rounded-xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-xs text-danger"
+        >
+          {error}
+        </div>
+      ) : null}
+
+      {loading ? (
+        <div
+          role="status"
+          aria-busy="true"
+          className="mt-3 flex items-center gap-2 rounded-xl border border-greige bg-white px-3.5 py-3 text-xs text-mocha"
+        >
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          Đang phân tích ảnh và soạn nội dung...
+        </div>
+      ) : null}
+
+      {result ? (
+        <div className="mt-3 space-y-2.5 rounded-xl border border-greige bg-white p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-mocha">
+              Kết quả gợi ý
+            </p>
+            <Button
+              variant="primary"
+              shape="rounded"
+              size="sm"
+              onClick={() => {
+                onApplyDescription(result.description);
+                onApplyStylingNote(result.stylingNote);
+              }}
+              disabled={disabled}
+            >
+              <Check className="h-4 w-4" aria-hidden="true" />
+              Áp dụng vào form
+            </Button>
+          </div>
+
+          <SuggestionField
+            label="Mô tả"
+            value={result.description}
+            applyLabel="Áp dụng mô tả"
+            onApply={() => onApplyDescription(result.description)}
+            disabled={disabled}
+          />
+          <SuggestionField
+            label="Ghi chú phối đồ"
+            value={result.stylingNote}
+            applyLabel="Áp dụng ghi chú"
+            onApply={() => onApplyStylingNote(result.stylingNote)}
+            disabled={disabled}
+          />
+          <SuggestionField
+            label="Văn bản thay thế (altText)"
+            value={result.altText}
+            copyLabel={copied ? "Đã sao chép" : "Sao chép"}
+            onCopy={() => void handleCopyAltText()}
+            disabled={disabled}
+          />
+
+          <div className="rounded-lg border border-greige/70 bg-cream/40 p-2.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mocha">
+              Chất liệu nhận diện
+            </p>
+            <p className="mt-1 text-sm text-charcoal">{result.detectedMaterial || "—"}</p>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SuggestionField({
+  label,
+  value,
+  onApply,
+  applyLabel,
+  onCopy,
+  copyLabel,
+  disabled,
+}: {
+  label: string;
+  value: string;
+  onApply?: () => void;
+  applyLabel?: string;
+  onCopy?: () => void;
+  copyLabel?: string;
+  disabled: boolean;
+}) {
+  return (
+    <div className="rounded-lg border border-greige/70 bg-cream/40 p-2.5">
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-mocha">{label}</p>
+        {onApply ? (
+          <Button
+            variant="secondary"
+            shape="rounded"
+            size="sm"
+            onClick={onApply}
+            disabled={disabled}
+          >
+            {applyLabel}
+          </Button>
+        ) : null}
+        {onCopy ? (
+          <Button
+            variant="secondary"
+            shape="rounded"
+            size="sm"
+            onClick={onCopy}
+            disabled={disabled}
+          >
+            {copyLabel}
+          </Button>
+        ) : null}
+      </div>
+      <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-charcoal">
+        {value || "—"}
+      </p>
+    </div>
   );
 }
