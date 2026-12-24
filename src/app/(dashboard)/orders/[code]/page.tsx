@@ -30,6 +30,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { RefundModal } from "@/features/orders/RefundModal";
 import { ShipmentModal } from "@/features/orders/ShipmentModal";
 import {
+  useCreateShipmentMutation,
   useOrderDetailQuery,
   useTransitionOrderStatusMutation,
 } from "@/features/orders/useOrderQueries";
@@ -49,6 +50,7 @@ export default function OrderDetailPage() {
 
   const detailQuery = useOrderDetailQuery(orderCode);
   const transitionMutation = useTransitionOrderStatusMutation(orderCode);
+  const createShipmentMutation = useCreateShipmentMutation(orderCode);
 
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -68,6 +70,7 @@ export default function OrderDetailPage() {
     shipment: null,
   });
   const [refundOpen, setRefundOpen] = useState(false);
+  const [refundDefaultReason, setRefundDefaultReason] = useState<string | undefined>(undefined);
 
   const submitTransition = async (
     request: TransitionOrderStatusRequest,
@@ -87,7 +90,23 @@ export default function OrderDetailPage() {
 
   const handleConfirm = async () => {
     setBusyAction("confirm");
-    await submitTransition({ targetStatus: "CONFIRMED" }, "Đã xác nhận đơn hàng.");
+    const ok = await submitTransition({ targetStatus: "CONFIRMED" }, "Đã xác nhận đơn hàng.");
+    const currentOrder = detailQuery.data;
+    if (ok && currentOrder && (currentOrder.shipments?.length ?? 0) === 0) {
+      try {
+        await createShipmentMutation.mutateAsync({
+          carrier: "GHN",
+          trackingCode: `VD-${currentOrder.orderCode}`,
+          shippingFeeActual: currentOrder.shippingFee ?? 0,
+          codAmount: currentOrder.paymentMethod === "COD" ? currentOrder.totalAmount : 0,
+        });
+        setFeedback(`Đã xác nhận đơn hàng và tự động tạo vận đơn GHN (VD-${currentOrder.orderCode}).`);
+      } catch (error) {
+        setActionError(
+          `Đã xác nhận đơn hàng nhưng tự động tạo vận đơn thất bại: ${getErrorMessage(error)}`,
+        );
+      }
+    }
     setBusyAction(null);
   };
 
@@ -120,6 +139,14 @@ export default function OrderDetailPage() {
       );
       if (ok) {
         setRejectOpen(false);
+        const currentOrder = detailQuery.data;
+        if (
+          currentOrder &&
+          (currentOrder.paymentStatus === "PAID" || currentOrder.paymentStatus === "PARTIALLY_REFUNDED")
+        ) {
+          setRefundDefaultReason(trimmedReason);
+          setRefundOpen(true);
+        }
       } else {
         setRejectFormError(null);
       }
@@ -299,7 +326,10 @@ export default function OrderDetailPage() {
           {canRefund ? (
             <Button
               variant="secondary"
-              onClick={() => setRefundOpen(true)}
+              onClick={() => {
+                setRefundDefaultReason(undefined);
+                setRefundOpen(true);
+              }}
               disabled={busyAction !== null}
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
@@ -640,7 +670,11 @@ export default function OrderDetailPage() {
       <RefundModal
         open={refundOpen}
         order={order}
-        onClose={() => setRefundOpen(false)}
+        defaultReason={refundDefaultReason}
+        onClose={() => {
+          setRefundOpen(false);
+          setRefundDefaultReason(undefined);
+        }}
         onRefunded={(result) => {
           setFeedback(
             `Đã ghi nhận hoàn tiền ${formatVnd(result.amount)} (giao dịch #${result.transactionId}, trạng thái thanh toán: ${PAYMENT_STATUS_LABELS[result.orderPaymentStatus]}).`,

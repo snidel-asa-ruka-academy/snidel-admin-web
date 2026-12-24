@@ -15,13 +15,14 @@ interface RefundModalProps {
   open: boolean;
   onClose: () => void;
   order: Order;
+  defaultReason?: string;
   onRefunded?: (result: RefundResponse) => void;
 }
 
 type RefundField = "amount" | "reason" | "providerTransactionId";
 const REFUND_FIELDS: RefundField[] = ["amount", "reason", "providerTransactionId"];
 
-export function RefundModal({ open, onClose, order, onRefunded }: RefundModalProps) {
+export function RefundModal({ open, onClose, order, defaultReason, onRefunded }: RefundModalProps) {
   return (
     <Modal
       open={open}
@@ -30,24 +31,43 @@ export function RefundModal({ open, onClose, order, onRefunded }: RefundModalPro
       onClose={onClose}
       size="md"
     >
-      {open ? <RefundForm order={order} onClose={onClose} onRefunded={onRefunded} /> : null}
+      {open ? (
+        <RefundForm
+          order={order}
+          defaultReason={defaultReason}
+          onClose={onClose}
+          onRefunded={onRefunded}
+        />
+      ) : null}
     </Modal>
   );
 }
 
+function buildDefaultRefundReason(defaultReason?: string): string {
+  const trimmed = defaultReason?.trim();
+  const text = trimmed
+    ? `Hoàn tiền 80% do hủy đơn: ${trimmed}`
+    : "Hoàn tiền 80% theo chính sách hủy đơn.";
+  return text.slice(0, 500);
+}
+
 function RefundForm({
   order,
+  defaultReason,
   onClose,
   onRefunded,
 }: {
   order: Order;
+  defaultReason?: string;
   onClose: () => void;
   onRefunded?: (result: RefundResponse) => void;
 }) {
   const refundMutation = useRefundOrderMutation(order.orderCode);
-  const [amount, setAmount] = useState("");
-  const [reason, setReason] = useState("");
-  const [providerTransactionId, setProviderTransactionId] = useState("");
+  const [amount, setAmount] = useState(() => String(Math.max(1, Math.round(order.totalAmount * 0.8))));
+  const [reason, setReason] = useState(() => buildDefaultRefundReason(defaultReason));
+  const [providerTransactionId, setProviderTransactionId] = useState(() =>
+    `RF-${order.orderCode}`.slice(0, 128),
+  );
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<RefundField, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
