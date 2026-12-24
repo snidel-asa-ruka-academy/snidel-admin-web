@@ -11,6 +11,7 @@ import {
   ORDER_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
+  resolveProductImageUrl,
   SHIPMENT_STATUS_LABELS,
 } from "@/lib/format";
 import { getErrorMessage } from "@/lib/formErrors";
@@ -379,9 +380,9 @@ export default function OrderDetailPage() {
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        {item.imageUrl ? (
+                        {resolveProductImageUrl(item.imageUrl) ? (
                           <img
-                            src={item.imageUrl}
+                            src={resolveProductImageUrl(item.imageUrl) ?? ""}
                             alt={item.productName}
                             className="h-14 w-11 rounded-lg border border-greige bg-cream object-cover"
                           />

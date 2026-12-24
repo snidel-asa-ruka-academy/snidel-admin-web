@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ImagePlus, Layers, Pencil, Plus, Trash2 } from "lucide-react";
-import { CATALOG_STATUS_LABELS, EDIT_LABEL_TEXT, formatVnd } from "@/lib/format";
+import { CATALOG_STATUS_LABELS, EDIT_LABEL_TEXT, formatVnd, resolveProductImageUrl } from "@/lib/format";
 import { getErrorMessage } from "@/lib/formErrors";
 import { catalogStatusTone } from "@/lib/statusTone";
 import type { EditLabel, ProductSummary } from "@/types/api";
@@ -129,9 +129,9 @@ export default function ProductsPage() {
                       className="border-b border-greige/60 align-top transition-colors last:border-b-0 hover:bg-cream/50"
                     >
                       <td className="px-4 py-3">
-                        {product.primaryImageUrl ? (
+                        {resolveProductImageUrl(product.primaryImageUrl) ? (
                           <img
-                            src={product.primaryImageUrl}
+                            src={resolveProductImageUrl(product.primaryImageUrl) ?? ""}
                             alt={product.name}
                             className="h-14 w-11 rounded-lg border border-greige bg-cream object-cover"
                           />

@@ -54,6 +54,27 @@ export function formatDateVN(isoUtc?: string | null): string {
   return dateVnFormatter.format(date);
 }
 
+const STORE_ASSET_ORIGIN = (
+  process.env.NEXT_PUBLIC_STORE_ASSET_URL || "https://snidel-store-web.vercel.app"
+).replace(/\/+$/, "");
+
+export function resolveProductImageUrl(url?: string | null): string | null {
+  const trimmed = url?.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return `${STORE_ASSET_ORIGIN}${trimmed}`;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.href;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function slugifyVi(input: string): string {
   return input
     .normalize("NFD")

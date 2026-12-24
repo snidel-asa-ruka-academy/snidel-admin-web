@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ImagePlus, Star } from "lucide-react";
+import { resolveProductImageUrl } from "@/lib/format";
 import { getErrorMessage, getFieldError } from "@/lib/formErrors";
 import { ApiError } from "@/types/problemDetail";
 import type { AddProductImageRequest, ProductSummary } from "@/types/api";
@@ -148,7 +149,7 @@ function ImagesContent({ product }: { product: ProductSummary }) {
               <div key={image.id} className="overflow-hidden rounded-xl border border-greige bg-white">
                 <div className="aspect-[3/4] w-full bg-cream">
                   <img
-                    src={image.imageUrl}
+                    src={resolveProductImageUrl(image.imageUrl) ?? ""}
                     alt={image.altText || detail.name}
                     className="h-full w-full object-cover"
                   />
