@@ -9,6 +9,7 @@ import type { UserProfile, UserRole, UserStatus } from "@/types/api";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Pagination } from "@/components/ui/Pagination";
+import { RefreshButton } from "@/components/ui/RefreshButton";
 import { Select } from "@/components/ui/Select";
 import { StateView } from "@/components/ui/StateView";
 import { useAuthStore } from "@/features/auth/authStore";
@@ -114,10 +115,17 @@ export default function UsersPage() {
             Quản lý vai trò, trạng thái hoạt động và cấp tài khoản mới cho nhân viên, quản trị viên.
           </p>
         </div>
-        <Button onClick={() => setCreateOpen(true)}>
-          <UserPlus className="h-4 w-4" aria-hidden="true" />
-          Tạo tài khoản nhân viên
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <RefreshButton
+            onRefresh={() => void usersQuery.refetch()}
+            isFetching={usersQuery.isFetching}
+            dataUpdatedAt={usersQuery.dataUpdatedAt}
+          />
+          <Button onClick={() => setCreateOpen(true)}>
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            Tạo tài khoản nhân viên
+          </Button>
+        </div>
       </div>
 
       {feedback ? (

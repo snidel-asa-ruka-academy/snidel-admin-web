@@ -8,6 +8,7 @@ import { catalogStatusTone } from "@/lib/statusTone";
 import type { Category } from "@/types/api";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { RefreshButton } from "@/components/ui/RefreshButton";
 import { StateView } from "@/components/ui/StateView";
 import { CategoryModal } from "@/features/catalog/CategoryModal";
 import { useAdminCategoriesQuery } from "@/features/catalog/useCatalogQueries";
@@ -38,10 +39,17 @@ export default function CategoriesPage() {
             Quản lý toàn bộ danh mục sản phẩm, bao gồm cả danh mục đang ẩn khỏi gian hàng.
           </p>
         </div>
-        <Button onClick={openCreate}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Thêm danh mục
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <RefreshButton
+            onRefresh={() => void categoriesQuery.refetch()}
+            isFetching={categoriesQuery.isFetching}
+            dataUpdatedAt={categoriesQuery.dataUpdatedAt}
+          />
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Thêm danh mục
+          </Button>
+        </div>
       </div>
 
       {categoriesQuery.isLoading ? <StateView variant="loading" rows={6} title="Đang tải danh mục..." /> : null}

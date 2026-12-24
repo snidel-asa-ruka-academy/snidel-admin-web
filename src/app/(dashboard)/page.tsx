@@ -6,6 +6,7 @@ import { formatVnd } from "@/lib/format";
 import { getErrorMessage } from "@/lib/formErrors";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { RefreshButton } from "@/components/ui/RefreshButton";
 import { StateView } from "@/components/ui/StateView";
 import { useStatsOverviewQuery } from "@/features/stats/useStatsQueries";
 
@@ -68,11 +69,8 @@ export default function DashboardPage() {
   const [customTo, setCustomTo] = useState("");
 
   const range = useMemo(() => buildRange(mode, customFrom, customTo), [mode, customFrom, customTo]);
-  const { data, isLoading, isError, error, refetch } = useStatsOverviewQuery(
-    range.from,
-    range.to,
-    range.enabled,
-  );
+  const { data, isLoading, isFetching, isError, error, refetch, dataUpdatedAt } =
+    useStatsOverviewQuery(range.from, range.to, range.enabled);
 
   const rangeButtons: { value: RangeMode; label: string }[] = [
     { value: "7d", label: "7 ngày" },
@@ -84,11 +82,18 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <section className="flex flex-col gap-4 rounded-2xl border border-greige bg-white p-5 sm:p-6">
-        <div>
-          <h2 className="text-lg font-semibold text-charcoal">Bộ lọc thời gian</h2>
-          <p className="mt-1 text-xs text-mocha">
-            Khoảng thời gian được tính từ thời điểm hiện tại theo giờ Việt Nam và gửi lên máy chủ dưới dạng UTC.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-charcoal">Bộ lọc thời gian</h2>
+            <p className="mt-1 text-xs text-mocha">
+              Khoảng thời gian được tính từ thời điểm hiện tại theo giờ Việt Nam và gửi lên máy chủ dưới dạng UTC.
+            </p>
+          </div>
+          <RefreshButton
+            onRefresh={() => void refetch()}
+            isFetching={isFetching}
+            dataUpdatedAt={dataUpdatedAt}
+          />
         </div>
         <div className="flex flex-wrap gap-2">
           {rangeButtons.map((option) => (

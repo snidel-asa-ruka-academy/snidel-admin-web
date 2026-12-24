@@ -21,6 +21,7 @@ import type { PageMeta } from "@/types/pagination";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Pagination } from "@/components/ui/Pagination";
+import { RefreshButton } from "@/components/ui/RefreshButton";
 import { Select } from "@/components/ui/Select";
 import { StateView } from "@/components/ui/StateView";
 import {
@@ -164,11 +165,18 @@ export default function OrdersPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold tracking-tight text-charcoal md:text-[28px]">Đơn hàng</h2>
-        <p className="mt-1 text-sm text-mocha">
-          Theo dõi và xử lý đơn hàng COD, SePay; cập nhật trạng thái, vận đơn và hoàn tiền.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-tight text-charcoal md:text-[28px]">Đơn hàng</h2>
+          <p className="mt-1 text-sm text-mocha">
+            Theo dõi và xử lý đơn hàng COD, SePay; cập nhật trạng thái, vận đơn và hoàn tiền.
+          </p>
+        </div>
+        <RefreshButton
+          onRefresh={() => void (quickTab === "all" ? ordersQuery.refetch() : refundQuery.refetch())}
+          isFetching={quickTab === "all" ? ordersQuery.isFetching : refundQuery.isFetching}
+          dataUpdatedAt={quickTab === "all" ? ordersQuery.dataUpdatedAt : refundQuery.dataUpdatedAt}
+        />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

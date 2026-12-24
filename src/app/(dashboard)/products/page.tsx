@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
+import { RefreshButton } from "@/components/ui/RefreshButton";
 import { StateView } from "@/components/ui/StateView";
 import { ImagesModal } from "@/features/catalog/ImagesModal";
 import { ProductModal } from "@/features/catalog/ProductModal";
@@ -76,10 +77,17 @@ export default function ProductsPage() {
             Quản lý sản phẩm, biến thể theo màu/kích cỡ và hình ảnh hiển thị trên gian hàng.
           </p>
         </div>
-        <Button onClick={openCreate}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Thêm sản phẩm
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <RefreshButton
+            onRefresh={() => void productsQuery.refetch()}
+            isFetching={productsQuery.isFetching}
+            dataUpdatedAt={productsQuery.dataUpdatedAt}
+          />
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Thêm sản phẩm
+          </Button>
+        </div>
       </div>
 
       {feedback ? (
