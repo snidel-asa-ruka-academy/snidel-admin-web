@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BellRing,
   BookOpen,
+  CalendarClock,
+  FileCode2,
   FolderTree,
   Gift,
   LayoutDashboard,
@@ -14,6 +16,7 @@ import {
   Menu,
   MessageSquareText,
   Package,
+  Percent,
   RotateCcw,
   ShieldCheck,
   ShoppingBag,
@@ -48,12 +51,15 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/products", label: "Sản phẩm", icon: Package, allowedRoles: ["ADMIN", "STAFF", "MERCHANDISER"] },
   { href: "/categories", label: "Danh mục", icon: FolderTree, allowedRoles: ["ADMIN", "STAFF", "MERCHANDISER"] },
   { href: "/vouchers", label: "Voucher", icon: Ticket, allowedRoles: ["ADMIN", "MERCHANDISER"] },
+  { href: "/promotions", label: "Bundle & GWP", icon: Percent, allowedRoles: ["ADMIN", "MERCHANDISER"] },
   { href: "/reviews", label: "Đánh giá", icon: MessageSquareText, allowedRoles: ["ADMIN", "CSKH"] },
   { href: "/lookbooks", label: "My Select", icon: BookOpen, allowedRoles: ["ADMIN", "MERCHANDISER"] },
   { href: "/gifts", label: "Quà tặng", icon: Gift, allowedRoles: ["ADMIN", "CSKH", "MERCHANDISER"] },
   { href: "/fit-check", label: "Hỏi bạn thân", icon: Waypoints, allowedRoles: ["ADMIN", "CSKH", "MERCHANDISER"] },
+  { href: "/appointments", label: "Tư vấn 1-1", icon: CalendarClock, allowedRoles: ["ADMIN", "CSKH"] },
   { href: "/customers", label: "Khách hàng", icon: UserCheck, allowedRoles: ["ADMIN", "CSKH"] },
   { href: "/analytics", label: "Funnel Analytics", icon: LineChart, allowedRoles: ["ADMIN", "MERCHANDISER"] },
+  { href: "/cms", label: "Editorial CMS", icon: FileCode2, allowedRoles: ["ADMIN", "MERCHANDISER"] },
   { href: "/audit-logs", label: "Nhật ký kiểm toán", icon: ShieldCheck, adminOnly: true },
   { href: "/users", label: "Tài khoản nhân sự", icon: Users, adminOnly: true },
 ];
@@ -67,12 +73,15 @@ function resolvePageTitle(pathname: string): string {
   if (pathname.startsWith("/products")) return "Sản phẩm";
   if (pathname.startsWith("/categories")) return "Danh mục";
   if (pathname.startsWith("/vouchers")) return "Voucher";
+  if (pathname.startsWith("/promotions")) return "Bundle & GWP";
   if (pathname.startsWith("/reviews")) return "Đánh giá";
   if (pathname.startsWith("/lookbooks")) return "My Select";
   if (pathname.startsWith("/gifts")) return "Quà tặng";
   if (pathname.startsWith("/fit-check")) return "Hỏi bạn thân";
+  if (pathname.startsWith("/appointments")) return "Tư vấn 1-1";
   if (pathname.startsWith("/customers")) return "Khách hàng";
   if (pathname.startsWith("/analytics")) return "Funnel Analytics";
+  if (pathname.startsWith("/cms")) return "Editorial CMS";
   if (pathname.startsWith("/audit-logs")) return "Nhật ký kiểm toán";
   if (pathname.startsWith("/users")) return "Tài khoản nhân sự";
   return "Quản trị nội bộ";
