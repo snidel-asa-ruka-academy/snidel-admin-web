@@ -28,6 +28,7 @@ type FieldName =
   | "minOrderAmount"
   | "usageLimit"
   | "perUserLimit"
+  | "maxBudget"
   | "firstOrderOnly"
   | "startsAt"
   | "expiresAt";
@@ -42,6 +43,7 @@ const SERVER_FIELDS: FieldName[] = [
   "minOrderAmount",
   "usageLimit",
   "perUserLimit",
+  "maxBudget",
   "firstOrderOnly",
   "startsAt",
   "expiresAt",
@@ -73,6 +75,7 @@ export function VoucherModal({ open, voucher, onClose }: VoucherModalProps) {
   const [minOrderAmount, setMinOrderAmount] = useState("0");
   const [usageLimit, setUsageLimit] = useState("");
   const [perUserLimit, setPerUserLimit] = useState("");
+  const [maxBudget, setMaxBudget] = useState("");
   const [firstOrderOnly, setFirstOrderOnly] = useState(false);
   const [startsAt, setStartsAt] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
@@ -101,6 +104,11 @@ export function VoucherModal({ open, voucher, onClose }: VoucherModalProps) {
     setPerUserLimit(
       voucher?.perUserLimit !== null && voucher?.perUserLimit !== undefined
         ? String(voucher.perUserLimit)
+        : "",
+    );
+    setMaxBudget(
+      voucher?.maxBudget !== null && voucher?.maxBudget !== undefined
+        ? String(voucher.maxBudget)
         : "",
     );
     setFirstOrderOnly(voucher?.firstOrderOnly === true);
@@ -208,6 +216,18 @@ export function VoucherModal({ open, voucher, onClose }: VoucherModalProps) {
       }
     }
 
+    let parsedMaxBudget: number | null = null;
+    if (maxBudget.trim()) {
+      parsedMaxBudget = parseOptionalNumber(maxBudget);
+      if (parsedMaxBudget === null || Number.isNaN(parsedMaxBudget)) {
+        errors.maxBudget = "Ngân sách chiến dịch phải là số hợp lệ.";
+      } else if (parsedMaxBudget < 0) {
+        errors.maxBudget = "Ngân sách chiến dịch không được âm.";
+      } else if (!Number.isInteger(parsedMaxBudget)) {
+        errors.maxBudget = "Ngân sách chiến dịch phải là số nguyên (VND).";
+      }
+    }
+
     const startsAtIso = dateTimeLocalToIsoUtc(startsAt);
     const expiresAtIso = dateTimeLocalToIsoUtc(expiresAt);
     if (startsAt.trim() && !startsAtIso) {
@@ -234,6 +254,7 @@ export function VoucherModal({ open, voucher, onClose }: VoucherModalProps) {
       usageLimit: parsedUsageLimit,
       perUserLimit: parsedPerUserLimit,
       firstOrderOnly,
+      maxBudget: parsedMaxBudget,
       startsAt: startsAtIso,
       expiresAt: expiresAtIso,
     };
@@ -416,6 +437,20 @@ export function VoucherModal({ open, voucher, onClose }: VoucherModalProps) {
             </span>
           </label>
         </div>
+
+        <Input
+          label="Ngân sách chiến dịch tối đa (VND)"
+          type="number"
+          inputMode="numeric"
+          min={0}
+          value={maxBudget}
+          onChange={(event) => setMaxBudget(event.target.value)}
+          error={fieldErrors.maxBudget}
+          disabled={submitting}
+          placeholder="Không giới hạn"
+          hint="Tùy chọn — để trống nếu chiến dịch không giới hạn tổng ngân sách giảm giá."
+          className="tabular-nums-lining"
+        />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Input

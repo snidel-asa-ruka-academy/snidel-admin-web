@@ -11,6 +11,7 @@ import {
   FolderTree,
   Gift,
   LayoutDashboard,
+  Activity,
   LineChart,
   LogOut,
   Menu,
@@ -61,6 +62,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/analytics", label: "Funnel Analytics", icon: LineChart, allowedRoles: ["ADMIN", "MERCHANDISER"] },
   { href: "/cms", label: "Editorial CMS", icon: FileCode2, allowedRoles: ["ADMIN", "MERCHANDISER"] },
   { href: "/audit-logs", label: "Nhật ký kiểm toán", icon: ShieldCheck, adminOnly: true },
+  { href: "/observability", label: "Giám sát hệ thống", icon: Activity, adminOnly: true },
   { href: "/users", label: "Tài khoản nhân sự", icon: Users, adminOnly: true },
 ];
 
@@ -83,6 +85,7 @@ function resolvePageTitle(pathname: string): string {
   if (pathname.startsWith("/analytics")) return "Funnel Analytics";
   if (pathname.startsWith("/cms")) return "Editorial CMS";
   if (pathname.startsWith("/audit-logs")) return "Nhật ký kiểm toán";
+  if (pathname.startsWith("/observability")) return "Giám sát hệ thống";
   if (pathname.startsWith("/users")) return "Tài khoản nhân sự";
   return "Quản trị nội bộ";
 }

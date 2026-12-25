@@ -69,6 +69,7 @@ export interface UserProfile {
 export interface StaffLoginRequest {
   email: string;
   password: string;
+  totpCode?: string;
 }
 
 export interface StaffLoginResponse {

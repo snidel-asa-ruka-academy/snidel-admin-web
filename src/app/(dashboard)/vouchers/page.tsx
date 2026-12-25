@@ -76,6 +76,11 @@ function usagePercentage(voucher: Voucher): number | null {
   return Math.min(100, (voucher.usedCount / voucher.usageLimit) * 100);
 }
 
+function budgetPercentage(voucher: Voucher): number | null {
+  if (!voucher.maxBudget || voucher.maxBudget <= 0) return null;
+  return Math.min(100, ((voucher.usedBudget ?? 0) / voucher.maxBudget) * 100);
+}
+
 function voucherRulePills(voucher: Voucher): string[] {
   const pills: string[] = [];
   if (voucher.firstOrderOnly) pills.push("Đơn đầu");
@@ -257,7 +262,7 @@ export default function VouchersPage() {
             />
           ) : (
             <div className="overflow-x-auto rounded-2xl border border-greige bg-white">
-              <table className="w-full min-w-[1080px] text-left text-sm">
+              <table className="w-full min-w-[1240px] text-left text-sm">
                 <thead className="border-b border-greige bg-cream/80">
                   <tr>
                     <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">
@@ -271,6 +276,9 @@ export default function VouchersPage() {
                     </th>
                     <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">
                       Lượt dùng
+                    </th>
+                    <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">
+                      Ngân sách
                     </th>
                     <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">
                       Hạn sử dụng
@@ -288,6 +296,7 @@ export default function VouchersPage() {
                     const displayStatus = resolveDisplayStatus(voucher, now);
                     const statusMeta = VOUCHER_STATUS_META[displayStatus];
                     const usagePct = usagePercentage(voucher);
+                    const budgetPct = budgetPercentage(voucher);
                     const rulePills = voucherRulePills(voucher);
                     const isToggling = togglingId === voucher.id;
                     return (
@@ -347,6 +356,35 @@ export default function VouchersPage() {
                               />
                             </div>
                           ) : null}
+                        </td>
+                        <td className="px-4 py-3">
+                          {voucher.maxBudget !== null && voucher.maxBudget !== undefined ? (
+                            <>
+                              <p className="text-charcoal tabular-nums-lining">
+                                {formatVnd(voucher.usedBudget ?? 0)} / {formatVnd(voucher.maxBudget)}
+                              </p>
+                              {budgetPct !== null ? (
+                                <div
+                                  className="mt-1.5 h-1.5 w-28 overflow-hidden rounded-full bg-cream"
+                                  role="progressbar"
+                                  aria-label={`Ngân sách voucher ${voucher.code}`}
+                                  aria-valuemin={0}
+                                  aria-valuemax={100}
+                                  aria-valuenow={Math.round(budgetPct)}
+                                >
+                                  <div
+                                    className="h-full rounded-full"
+                                    style={{
+                                      width: `${budgetPct}%`,
+                                      backgroundColor: budgetPct >= 100 ? "#C7929B" : "#5B7A67",
+                                    }}
+                                  />
+                                </div>
+                              ) : null}
+                            </>
+                          ) : (
+                            <span className="text-xs text-mocha">Không giới hạn</span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-xs text-mocha tabular-nums-lining">
                           {voucher.expiresAt ? (
