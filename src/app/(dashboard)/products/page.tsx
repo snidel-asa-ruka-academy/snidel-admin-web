@@ -29,7 +29,6 @@ import {
 const PAGE_SIZE = 20;
 const LOW_STOCK_THRESHOLD = 5;
 
-type ProductRow = ProductSummary & { totalStock?: number | null };
 type EditionFilter = "ALL" | "1023" | "1201";
 type StockFilter = "ALL" | "LOW" | "OUT";
 
@@ -49,17 +48,17 @@ function getEditLabelText(value: string): string {
   return value in EDIT_LABEL_TEXT ? EDIT_LABEL_TEXT[value as EditLabel] : value;
 }
 
-function getTotalStock(product: ProductRow): number | null {
+function getTotalStock(product: ProductSummary): number | null {
   const value = product.totalStock;
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-function isOutOfStock(product: ProductRow): boolean {
+function isOutOfStock(product: ProductSummary): boolean {
   const totalStock = getTotalStock(product);
   return totalStock === null ? !product.inStock : totalStock === 0;
 }
 
-function isLowStock(product: ProductRow): boolean {
+function isLowStock(product: ProductSummary): boolean {
   const totalStock = getTotalStock(product);
   return totalStock !== null && totalStock > 0 && totalStock <= LOW_STOCK_THRESHOLD;
 }
@@ -87,7 +86,7 @@ export default function ProductsPage() {
   const [stockFilter, setStockFilter] = useState<StockFilter>("ALL");
 
   const data = productsQuery.data;
-  const loadedItems = useMemo(() => (data?.items ?? []) as ProductRow[], [data?.items]);
+  const loadedItems = useMemo(() => data?.items ?? [], [data?.items]);
   const normalizedQuery = slugifyVi(searchQuery.trim());
 
   const filteredProducts = useMemo(() => {

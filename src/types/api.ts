@@ -152,6 +152,7 @@ export interface ProductSummary {
   basePrice: number;
   primaryImageUrl?: string | null;
   inStock: boolean;
+  totalStock?: number;
   status: CatalogStatus;
 }
 
