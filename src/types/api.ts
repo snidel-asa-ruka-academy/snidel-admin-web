@@ -119,6 +119,38 @@ export interface AddProductImageRequest {
   displayOrder?: number;
 }
 
+export interface UpdateProductImageRequest {
+  colorName?: string | null;
+  altText?: string | null;
+  displayOrder?: number;
+  isPrimary?: boolean;
+}
+
+export interface MediaUploadResponse {
+  imageUrl: string;
+  publicId: string;
+}
+
+export type StockMovementReason =
+  | "ORDER_PLACED"
+  | "ORDER_CANCELLED"
+  | "ORDER_RETURNED"
+  | "ADMIN_ADJUSTMENT";
+
+export interface StockMovement {
+  id: number;
+  variantId: number;
+  delta: number;
+  beforeStock: number;
+  afterStock: number;
+  reasonType: StockMovementReason;
+  referenceCode?: string | null;
+  actorType: string;
+  actorUserId?: number | null;
+  note?: string | null;
+  createdAt: string;
+}
+
 export interface ProductVariant {
   id: number;
   sku: string;

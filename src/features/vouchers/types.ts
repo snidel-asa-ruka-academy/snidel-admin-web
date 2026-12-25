@@ -10,6 +10,8 @@ export interface Voucher {
   maxDiscount?: number | null;
   minOrderAmount: number;
   usageLimit?: number | null;
+  perUserLimit?: number | null;
+  firstOrderOnly?: boolean;
   usedCount: number;
   startsAt?: string | null;
   expiresAt?: string | null;
@@ -27,6 +29,8 @@ export interface CreateVoucherPayload {
   maxDiscount?: number | null;
   minOrderAmount: number;
   usageLimit?: number | null;
+  perUserLimit?: number | null;
+  firstOrderOnly?: boolean;
   startsAt?: string | null;
   expiresAt?: string | null;
 }

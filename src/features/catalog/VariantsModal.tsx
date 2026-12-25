@@ -1,15 +1,17 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { Fragment, useState, type FormEvent } from "react";
+import { History, Pencil, Plus } from "lucide-react";
 import { getErrorMessage, getFieldError } from "@/lib/formErrors";
-import { CATALOG_STATUS_LABELS, formatVnd } from "@/lib/format";
+import { ACTOR_TYPE_LABELS, CATALOG_STATUS_LABELS, formatDateTimeVN, formatVnd } from "@/lib/format";
 import { catalogStatusTone } from "@/lib/statusTone";
 import { ApiError } from "@/types/problemDetail";
 import type {
+  ActorType,
   CatalogStatus,
   ProductSummary,
   ProductVariant,
+  StockMovementReason,
   UpsertVariantRequest,
 } from "@/types/api";
 import { Badge } from "@/components/ui/Badge";
@@ -22,6 +24,7 @@ import {
   useCreateVariantMutation,
   useProductBySlugQuery,
   useUpdateVariantMutation,
+  useVariantStockMovementsQuery,
 } from "./useCatalogQueries";
 
 interface VariantsModalProps {
@@ -48,6 +51,7 @@ function VariantsContent({ product }: { product: ProductSummary }) {
   const detailQuery = useProductBySlugQuery(product.slug);
   const [editing, setEditing] = useState<ProductVariant | null>(null);
   const [formSeq, setFormSeq] = useState(0);
+  const [historyVariantId, setHistoryVariantId] = useState<number | null>(null);
 
   if (detailQuery.isLoading) {
     return <StateView variant="loading" compact rows={4} title="Đang tải biến thể..." />;
@@ -106,49 +110,73 @@ function VariantsContent({ product }: { product: ProductSummary }) {
                 </tr>
               </thead>
               <tbody>
-                {detail.variants.map((variant) => (
-                  <tr
-                    key={variant.id}
-                    className="border-b border-greige/60 transition-colors last:border-b-0 hover:bg-cream/50"
-                  >
-                    <td className="px-4 py-3 text-charcoal tabular-nums-lining">{variant.sku}</td>
-                    <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-2 text-charcoal">
-                        <span
-                          className="inline-block h-4 w-4 rounded-full border border-greige"
-                          style={{ backgroundColor: variant.colorHex || "#D4C9BC" }}
-                          aria-hidden="true"
-                        />
-                        {variant.colorName}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-charcoal tabular-nums-lining">{variant.size}</td>
-                    <td className="px-4 py-3 text-right text-charcoal tabular-nums-lining">{formatVnd(variant.price)}</td>
-                    <td className="px-4 py-3 text-right text-mocha tabular-nums-lining">
-                      {variant.compareAtPrice !== null && variant.compareAtPrice !== undefined
-                        ? formatVnd(variant.compareAtPrice)
-                        : "—"}
-                    </td>
-                    <td className="px-4 py-3 text-right text-charcoal tabular-nums-lining">{variant.stock}</td>
-                    <td className="px-4 py-3">
-                      <Badge tone={catalogStatusTone(variant.status)}>
-                        {CATALOG_STATUS_LABELS[variant.status]}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Button
-                        variant="secondary"
-                        shape="rounded"
-                        size="sm"
-                        onClick={() => setEditing(variant)}
-                        aria-label={`Sửa biến thể ${variant.sku}`}
-                      >
-                        <Pencil className="h-4 w-4" aria-hidden="true" />
-                        Sửa
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
+                {detail.variants.map((variant) => {
+                  const historyOpen = historyVariantId === variant.id;
+                  return (
+                    <Fragment key={variant.id}>
+                      <tr className="border-b border-greige/60 transition-colors last:border-b-0 hover:bg-cream/50">
+                        <td className="px-4 py-3 text-charcoal tabular-nums-lining">{variant.sku}</td>
+                        <td className="px-4 py-3">
+                          <span className="inline-flex items-center gap-2 text-charcoal">
+                            <span
+                              className="inline-block h-4 w-4 rounded-full border border-greige"
+                              style={{ backgroundColor: variant.colorHex || "#D4C9BC" }}
+                              aria-hidden="true"
+                            />
+                            {variant.colorName}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-charcoal tabular-nums-lining">{variant.size}</td>
+                        <td className="px-4 py-3 text-right text-charcoal tabular-nums-lining">{formatVnd(variant.price)}</td>
+                        <td className="px-4 py-3 text-right text-mocha tabular-nums-lining">
+                          {variant.compareAtPrice !== null && variant.compareAtPrice !== undefined
+                            ? formatVnd(variant.compareAtPrice)
+                            : "—"}
+                        </td>
+                        <td className="px-4 py-3 text-right text-charcoal tabular-nums-lining">{variant.stock}</td>
+                        <td className="px-4 py-3">
+                          <Badge tone={catalogStatusTone(variant.status)}>
+                            {CATALOG_STATUS_LABELS[variant.status]}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap gap-2">
+                            <Button
+                              variant="secondary"
+                              shape="rounded"
+                              size="sm"
+                              onClick={() => setEditing(variant)}
+                              aria-label={`Sửa biến thể ${variant.sku}`}
+                            >
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                              Sửa
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              shape="rounded"
+                              size="sm"
+                              onClick={() =>
+                                setHistoryVariantId((current) => (current === variant.id ? null : variant.id))
+                              }
+                              aria-expanded={historyOpen}
+                              aria-label={`Xem lịch sử kho biến thể ${variant.sku}`}
+                            >
+                              <History className="h-4 w-4" aria-hidden="true" />
+                              Lịch sử kho
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                      {historyOpen ? (
+                        <tr className="border-b border-greige/60 last:border-b-0">
+                          <td colSpan={8} className="bg-cream/40 px-4 py-4">
+                            <VariantStockHistory variantId={variant.id} sku={variant.sku} />
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -177,6 +205,113 @@ function VariantsContent({ product }: { product: ProductSummary }) {
           }
         />
       </section>
+    </div>
+  );
+}
+
+const STOCK_MOVEMENT_REASON_LABELS: Record<StockMovementReason, string> = {
+  ORDER_PLACED: "Đặt hàng",
+  ORDER_CANCELLED: "Hủy đơn (hoàn kho)",
+  ORDER_RETURNED: "Hoàn trả",
+  ADMIN_ADJUSTMENT: "Điều chỉnh thủ công",
+};
+
+function stockReasonLabel(reasonType: StockMovementReason | string): string {
+  return STOCK_MOVEMENT_REASON_LABELS[reasonType as StockMovementReason] ?? reasonType;
+}
+
+function stockActorLabel(actorType: string): string {
+  return ACTOR_TYPE_LABELS[actorType as ActorType] ?? actorType;
+}
+
+function formatStockDelta(delta: number): string {
+  return delta > 0 ? `+${delta}` : String(delta);
+}
+
+function VariantStockHistory({ variantId, sku }: { variantId: number; sku: string }) {
+  const query = useVariantStockMovementsQuery(variantId);
+
+  if (query.isLoading) {
+    return <StateView variant="loading" compact rows={3} title="Đang tải lịch sử kho..." />;
+  }
+  if (query.isError) {
+    return (
+      <StateView
+        variant="error"
+        compact
+        title="Không lấy được lịch sử kho"
+        message={getErrorMessage(query.error)}
+        onRetry={() => void query.refetch()}
+      />
+    );
+  }
+  const movements = query.data ?? [];
+  if (movements.length === 0) {
+    return (
+      <StateView
+        variant="empty"
+        compact
+        title="Chưa có biến động kho"
+        message="Chưa ghi nhận lần xuất hoặc nhập kho nào cho biến thể này."
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <h4 className="text-xs font-semibold uppercase tracking-[0.08em] text-mocha">
+        Lịch sử kho • {sku} ({movements.length})
+      </h4>
+      <div className="overflow-x-auto rounded-xl border border-greige bg-white">
+        <table className="w-full min-w-[720px] text-left text-sm">
+          <thead className="border-b border-greige bg-cream/80">
+            <tr>
+              <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">Thời gian</th>
+              <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">Biến động</th>
+              <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">Tồn kho</th>
+              <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">Lý do</th>
+              <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">Người thực hiện</th>
+              <th className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">Ghi chú</th>
+            </tr>
+          </thead>
+          <tbody>
+            {movements.map((movement) => (
+              <tr
+                key={movement.id}
+                className="border-b border-greige/60 last:border-b-0 hover:bg-cream/50"
+              >
+                <td className="whitespace-nowrap px-3 py-2.5 text-xs text-mocha tabular-nums-lining">
+                  {formatDateTimeVN(movement.createdAt)}
+                </td>
+                <td
+                  className={`px-3 py-2.5 text-right font-semibold tabular-nums-lining ${
+                    movement.delta > 0
+                      ? "text-success"
+                      : movement.delta < 0
+                        ? "text-danger"
+                        : "text-mocha"
+                  }`}
+                >
+                  {formatStockDelta(movement.delta)}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2.5 text-right text-charcoal tabular-nums-lining">
+                  {movement.beforeStock} → {movement.afterStock}
+                </td>
+                <td className="px-3 py-2.5 text-charcoal">{stockReasonLabel(movement.reasonType)}</td>
+                <td className="px-3 py-2.5 text-charcoal">{stockActorLabel(movement.actorType)}</td>
+                <td className="px-3 py-2.5 text-xs text-mocha">
+                  {movement.note?.trim() ? movement.note : "—"}
+                  {movement.referenceCode ? (
+                    <span className="mt-0.5 block text-[11px] text-mocha/80">
+                      Mã tham chiếu: {movement.referenceCode}
+                    </span>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

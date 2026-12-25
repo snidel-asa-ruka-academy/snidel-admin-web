@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   AddProductImageRequest,
+  UpdateProductImageRequest,
   UpsertCategoryRequest,
   UpsertProductRequest,
   UpsertVariantRequest,
@@ -12,13 +13,17 @@ import {
   createCategory,
   createProduct,
   createVariant,
+  deleteProductImage,
   getProductBySlug,
   listAdminCategories,
   listAdminProducts,
+  listVariantStockMovements,
   softDeleteProduct,
   updateCategory,
   updateProduct,
+  updateProductImage,
   updateVariant,
+  uploadMediaImage,
 } from "./catalogApi";
 
 export function useAdminCategoriesQuery(enabled = true) {
@@ -120,6 +125,7 @@ export function useUpdateVariantMutation() {
       updateVariant(variantId, request),
     onSuccess: () => {
       invalidateCatalog(queryClient);
+      void queryClient.invalidateQueries({ queryKey: ["admin", "variants"] });
     },
   });
 }
@@ -132,5 +138,48 @@ export function useAddProductImageMutation() {
     onSuccess: () => {
       invalidateCatalog(queryClient);
     },
+  });
+}
+
+export function useUpdateProductImageMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      productId,
+      imageId,
+      request,
+    }: {
+      productId: number;
+      imageId: number;
+      request: UpdateProductImageRequest;
+    }) => updateProductImage(productId, imageId, request),
+    onSuccess: () => {
+      invalidateCatalog(queryClient);
+    },
+  });
+}
+
+export function useDeleteProductImageMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ productId, imageId }: { productId: number; imageId: number }) =>
+      deleteProductImage(productId, imageId),
+    onSuccess: () => {
+      invalidateCatalog(queryClient);
+    },
+  });
+}
+
+export function useUploadMediaImageMutation() {
+  return useMutation({
+    mutationFn: (file: File) => uploadMediaImage(file),
+  });
+}
+
+export function useVariantStockMovementsQuery(variantId: number, enabled = true) {
+  return useQuery({
+    queryKey: ["admin", "variants", variantId, "stock-movements"],
+    queryFn: () => listVariantStockMovements(variantId),
+    enabled,
   });
 }

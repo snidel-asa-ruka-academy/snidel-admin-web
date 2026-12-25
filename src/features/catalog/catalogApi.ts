@@ -2,10 +2,13 @@ import { apiRequest } from "@/lib/apiClient";
 import type {
   AddProductImageRequest,
   Category,
+  MediaUploadResponse,
   ProductDetail,
   ProductImage,
   ProductSummary,
   ProductVariant,
+  StockMovement,
+  UpdateProductImageRequest,
   UpsertCategoryRequest,
   UpsertProductRequest,
   UpsertVariantRequest,
@@ -79,6 +82,36 @@ export function addProductImage(productId: number, request: AddProductImageReque
     method: "POST",
     body: request,
   });
+}
+
+export function updateProductImage(
+  productId: number,
+  imageId: number,
+  request: UpdateProductImageRequest,
+): Promise<ProductImage> {
+  return apiRequest<ProductImage>(`/api/v1/admin/products/${productId}/images/${imageId}`, {
+    method: "PATCH",
+    body: request,
+  });
+}
+
+export function deleteProductImage(productId: number, imageId: number): Promise<void> {
+  return apiRequest<void>(`/api/v1/admin/products/${productId}/images/${imageId}`, {
+    method: "DELETE",
+  });
+}
+
+export function uploadMediaImage(file: File): Promise<MediaUploadResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return apiRequest<MediaUploadResponse>("/api/v1/admin/media/upload", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export function listVariantStockMovements(variantId: number): Promise<StockMovement[]> {
+  return apiRequest<StockMovement[]>(`/api/v1/admin/variants/${variantId}/stock-movements`);
 }
 
 export interface ProductCopySuggestion {

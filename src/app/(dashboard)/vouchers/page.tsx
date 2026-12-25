@@ -76,6 +76,15 @@ function usagePercentage(voucher: Voucher): number | null {
   return Math.min(100, (voucher.usedCount / voucher.usageLimit) * 100);
 }
 
+function voucherRulePills(voucher: Voucher): string[] {
+  const pills: string[] = [];
+  if (voucher.firstOrderOnly) pills.push("Đơn đầu");
+  if (voucher.perUserLimit !== null && voucher.perUserLimit !== undefined) {
+    pills.push(`Tối đa ${voucher.perUserLimit.toLocaleString("vi-VN")}/khách`);
+  }
+  return pills;
+}
+
 interface KpiCardProps {
   label: string;
   value: string;
@@ -279,6 +288,7 @@ export default function VouchersPage() {
                     const displayStatus = resolveDisplayStatus(voucher, now);
                     const statusMeta = VOUCHER_STATUS_META[displayStatus];
                     const usagePct = usagePercentage(voucher);
+                    const rulePills = voucherRulePills(voucher);
                     const isToggling = togglingId === voucher.id;
                     return (
                       <tr
@@ -293,6 +303,18 @@ export default function VouchersPage() {
                             {voucher.title}
                           </p>
                           <p className="text-xs text-mocha tabular-nums-lining">#{voucher.id}</p>
+                          {rulePills.length > 0 ? (
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              {rulePills.map((pill) => (
+                                <span
+                                  key={pill}
+                                  className="rounded-full border border-greige bg-cream px-2 py-0.5 text-[11px] text-mocha"
+                                >
+                                  {pill}
+                                </span>
+                              ))}
+                            </div>
+                          ) : null}
                         </td>
                         <td className="px-4 py-3">
                           <p className="text-xs uppercase tracking-[0.08em] text-mocha">

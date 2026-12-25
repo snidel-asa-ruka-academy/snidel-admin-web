@@ -27,6 +27,8 @@ type FieldName =
   | "maxDiscount"
   | "minOrderAmount"
   | "usageLimit"
+  | "perUserLimit"
+  | "firstOrderOnly"
   | "startsAt"
   | "expiresAt";
 
@@ -39,6 +41,8 @@ const SERVER_FIELDS: FieldName[] = [
   "maxDiscount",
   "minOrderAmount",
   "usageLimit",
+  "perUserLimit",
+  "firstOrderOnly",
   "startsAt",
   "expiresAt",
 ];
@@ -68,6 +72,8 @@ export function VoucherModal({ open, voucher, onClose }: VoucherModalProps) {
   const [maxDiscount, setMaxDiscount] = useState("");
   const [minOrderAmount, setMinOrderAmount] = useState("0");
   const [usageLimit, setUsageLimit] = useState("");
+  const [perUserLimit, setPerUserLimit] = useState("");
+  const [firstOrderOnly, setFirstOrderOnly] = useState(false);
   const [startsAt, setStartsAt] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({});
@@ -92,6 +98,12 @@ export function VoucherModal({ open, voucher, onClose }: VoucherModalProps) {
         ? String(voucher.usageLimit)
         : "",
     );
+    setPerUserLimit(
+      voucher?.perUserLimit !== null && voucher?.perUserLimit !== undefined
+        ? String(voucher.perUserLimit)
+        : "",
+    );
+    setFirstOrderOnly(voucher?.firstOrderOnly === true);
     setStartsAt(toDateTimeLocalValue(voucher?.startsAt));
     setExpiresAt(toDateTimeLocalValue(voucher?.expiresAt));
     setFieldErrors({});
@@ -186,6 +198,16 @@ export function VoucherModal({ open, voucher, onClose }: VoucherModalProps) {
       }
     }
 
+    let parsedPerUserLimit: number | null = null;
+    if (perUserLimit.trim()) {
+      parsedPerUserLimit = parseOptionalNumber(perUserLimit);
+      if (parsedPerUserLimit === null || Number.isNaN(parsedPerUserLimit)) {
+        errors.perUserLimit = "Giới hạn lượt dùng / khách phải là số hợp lệ.";
+      } else if (parsedPerUserLimit < 1 || !Number.isInteger(parsedPerUserLimit)) {
+        errors.perUserLimit = "Giới hạn lượt dùng / khách phải là số nguyên lớn hơn hoặc bằng 1.";
+      }
+    }
+
     const startsAtIso = dateTimeLocalToIsoUtc(startsAt);
     const expiresAtIso = dateTimeLocalToIsoUtc(expiresAt);
     if (startsAt.trim() && !startsAtIso) {
@@ -210,6 +232,8 @@ export function VoucherModal({ open, voucher, onClose }: VoucherModalProps) {
       maxDiscount: discountType === "PERCENT" ? parsedMaxDiscount : null,
       minOrderAmount: Number(parsedMinOrder),
       usageLimit: parsedUsageLimit,
+      perUserLimit: parsedPerUserLimit,
+      firstOrderOnly,
       startsAt: startsAtIso,
       expiresAt: expiresAtIso,
     };
@@ -362,6 +386,35 @@ export function VoucherModal({ open, voucher, onClose }: VoucherModalProps) {
             hint="Để trống nếu không giới hạn số lượt dùng."
             className="tabular-nums-lining"
           />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Giới hạn lượt dùng / khách"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            value={perUserLimit}
+            onChange={(event) => setPerUserLimit(event.target.value)}
+            error={fieldErrors.perUserLimit}
+            disabled={submitting}
+            placeholder="Không giới hạn"
+            hint="Để trống nếu mỗi khách được dùng nhiều lần."
+            className="tabular-nums-lining"
+          />
+          <label className="flex items-start gap-2.5 rounded-xl border border-greige bg-white px-3.5 py-3 text-sm text-charcoal">
+            <input
+              type="checkbox"
+              checked={firstOrderOnly}
+              onChange={(event) => setFirstOrderOnly(event.target.checked)}
+              disabled={submitting}
+              className="mt-0.5 h-4 w-4 accent-charcoal"
+            />
+            <span>
+              Chỉ áp dụng cho đơn đầu tiên
+              <span className="mt-0.5 block text-xs text-mocha">Áp dụng cho khách mua lần đầu.</span>
+            </span>
+          </label>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
