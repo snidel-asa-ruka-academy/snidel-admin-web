@@ -9,7 +9,11 @@ import {
   notifyRestockVariant,
   updateAdminReturnStatus,
 } from "./aftersalesApi";
-import type { RestockStatus, ReturnRequestStatus } from "./types";
+import type {
+  RestockStatus,
+  ReturnRequestStatus,
+  UpdateReturnStatusInput,
+} from "./types";
 
 const AUTO_REFRESH_INTERVAL_MS = 60_000;
 
@@ -70,11 +74,17 @@ export function useUpdateAdminReturnStatusMutation() {
       id,
       status,
       adminNote,
-    }: {
-      id: number;
-      status: ReturnRequestStatus;
-      adminNote?: string;
-    }) => updateAdminReturnStatus(id, status, adminNote),
+      restockReturnedItem,
+      processExchangeSwap,
+      refundReference,
+    }: UpdateReturnStatusInput) =>
+      updateAdminReturnStatus(id, {
+        status,
+        adminNote,
+        restockReturnedItem,
+        processExchangeSwap,
+        refundReference,
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["admin", "returns"] });
     },

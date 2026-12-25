@@ -46,6 +46,9 @@ export interface ReturnRequestItem {
   contactPhone: string | null;
   status: ReturnRequestStatus;
   adminNote: string | null;
+  evidenceImageUrl?: string | null;
+  requestedSizeInStock?: boolean | null;
+  requestedSizeStockCount?: number | null;
   createdAt: string;
   updatedAt: string | null;
 }
@@ -53,4 +56,11 @@ export interface ReturnRequestItem {
 export interface UpdateReturnStatusPayload {
   status: ReturnRequestStatus;
   adminNote?: string;
+  restockReturnedItem?: boolean;
+  processExchangeSwap?: boolean;
+  refundReference?: string;
+}
+
+export interface UpdateReturnStatusInput extends UpdateReturnStatusPayload {
+  id: number;
 }

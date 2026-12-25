@@ -7,6 +7,7 @@ import {
   BellRing,
   BookOpen,
   FolderTree,
+  Gift,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -17,6 +18,7 @@ import {
   Ticket,
   UserCheck,
   Users,
+  Waypoints,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -44,6 +46,8 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/vouchers", label: "Voucher", icon: Ticket },
   { href: "/reviews", label: "Đánh giá", icon: MessageSquareText },
   { href: "/lookbooks", label: "My Select", icon: BookOpen, adminOnly: true },
+  { href: "/gifts", label: "Quà tặng", icon: Gift, adminOnly: true },
+  { href: "/fit-check", label: "Hỏi bạn thân", icon: Waypoints, adminOnly: true },
   { href: "/customers", label: "Khách hàng", icon: UserCheck },
   { href: "/users", label: "Tài khoản nhân sự", icon: Users, adminOnly: true },
 ];
@@ -59,6 +63,8 @@ function resolvePageTitle(pathname: string): string {
   if (pathname.startsWith("/vouchers")) return "Voucher";
   if (pathname.startsWith("/reviews")) return "Đánh giá";
   if (pathname.startsWith("/lookbooks")) return "My Select";
+  if (pathname.startsWith("/gifts")) return "Quà tặng";
+  if (pathname.startsWith("/fit-check")) return "Hỏi bạn thân";
   if (pathname.startsWith("/customers")) return "Khách hàng";
   if (pathname.startsWith("/users")) return "Tài khoản nhân sự";
   return "Quản trị nội bộ";

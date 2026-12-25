@@ -38,12 +38,22 @@ export function fetchAdminReturns(status?: ReturnRequestStatus): Promise<ReturnR
 
 export function updateAdminReturnStatus(
   id: number,
-  status: ReturnRequestStatus,
-  adminNote?: string,
+  input: UpdateReturnStatusPayload,
 ): Promise<ReturnRequestItem> {
-  const payload: UpdateReturnStatusPayload = { status };
-  if (adminNote !== undefined && adminNote.trim() !== "") {
-    payload.adminNote = adminNote.trim();
+  const payload: UpdateReturnStatusPayload = { status: input.status };
+  const adminNote = input.adminNote?.trim();
+  if (adminNote) {
+    payload.adminNote = adminNote;
+  }
+  if (input.restockReturnedItem !== undefined) {
+    payload.restockReturnedItem = input.restockReturnedItem;
+  }
+  if (input.processExchangeSwap !== undefined) {
+    payload.processExchangeSwap = input.processExchangeSwap;
+  }
+  const refundReference = input.refundReference?.trim();
+  if (refundReference) {
+    payload.refundReference = refundReference;
   }
   return apiRequest<ReturnRequestItem>(`/api/v1/admin/returns/${id}/status`, {
     method: "PATCH",

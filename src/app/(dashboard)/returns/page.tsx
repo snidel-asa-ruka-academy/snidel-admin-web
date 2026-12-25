@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  ExternalLink,
   RotateCcw,
   X,
   XCircle,
@@ -14,10 +15,12 @@ import { formatDateTimeVN } from "@/lib/format";
 import { getErrorMessage } from "@/lib/formErrors";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { RefreshButton } from "@/components/ui/RefreshButton";
 import { StateView } from "@/components/ui/StateView";
 import { Textarea } from "@/components/ui/Textarea";
+import { isApiError } from "@/types/problemDetail";
 import type {
   ReturnRequestItem,
   ReturnRequestStatus,
@@ -99,6 +102,62 @@ function formatContact(item: ReturnRequestItem): string[] {
   );
 }
 
+function safeEvidenceImageUrl(value?: string | null): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+function formatRequestedSizeStock(item: ReturnRequestItem): string {
+  if (item.requestedSizeInStock === false) return "Hết hàng";
+  if (item.requestedSizeStockCount !== null && item.requestedSizeStockCount !== undefined) {
+    return `Còn ${item.requestedSizeStockCount} chiếc`;
+  }
+  return "Còn hàng";
+}
+
+function formatReturnActionError(error: unknown): string {
+  if (
+    isApiError(error) &&
+    (error.code === "EXCHANGE_SIZE_OUT_OF_STOCK" ||
+      error.detail.includes("EXCHANGE_SIZE_OUT_OF_STOCK"))
+  ) {
+    return "Không thể hoàn tất: size muốn đổi đã hết hàng. Vui lòng kiểm tra tồn kho hoặc bỏ chọn \"Tự động trừ kho size mới khi hoàn tất\" rồi thử lại.";
+  }
+  return getErrorMessage(error);
+}
+
+interface EvidenceThumbnailProps {
+  url: string;
+  orderCode: string;
+}
+
+function EvidenceThumbnail({ url, orderCode }: EvidenceThumbnailProps) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Xem ảnh bằng chứng của đơn ${orderCode}`}
+      className="mt-2 inline-flex items-center gap-2 rounded-lg border border-greige bg-cream/60 p-1 pr-2 text-xs text-mocha transition-colors hover:border-charcoal/30 hover:text-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal"
+    >
+      <img
+        src={url}
+        alt={`Ảnh bằng chứng của đơn ${orderCode}`}
+        className="h-10 w-10 rounded-md border border-greige object-cover"
+        loading="lazy"
+      />
+      <span>Ảnh bằng chứng</span>
+      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+    </a>
+  );
+}
+
 interface KpiCardProps {
   label: string;
   value: string;
@@ -138,6 +197,9 @@ export default function ReturnsPage() {
     nextStatus: ReturnRequestStatus;
   } | null>(null);
   const [adminNote, setAdminNote] = useState("");
+  const [restockReturnedItem, setRestockReturnedItem] = useState(true);
+  const [processExchangeSwap, setProcessExchangeSwap] = useState(true);
+  const [refundReference, setRefundReference] = useState("");
   const [modalError, setModalError] = useState<string | null>(null);
 
   const returnsQuery = useAdminReturnsQuery();
@@ -147,6 +209,9 @@ export default function ReturnsPage() {
     setActionError(null);
     setModalError(null);
     setAdminNote(item.adminNote ?? "");
+    setRestockReturnedItem(true);
+    setProcessExchangeSwap(true);
+    setRefundReference("");
     setPendingAction({ item, nextStatus });
   };
 
@@ -159,16 +224,27 @@ export default function ReturnsPage() {
   const handleConfirmAction = async () => {
     if (!pendingAction) return;
     setModalError(null);
+    const completingApproved =
+      pendingAction.nextStatus === "COMPLETED" && pendingAction.item.status === "APPROVED";
+    const isExchange = pendingAction.item.requestedType === "EXCHANGE_SIZE";
     try {
       await statusMutation.mutateAsync({
         id: pendingAction.item.id,
         status: pendingAction.nextStatus,
         adminNote: adminNote.trim() || undefined,
+        ...(completingApproved
+          ? {
+              restockReturnedItem,
+              ...(isExchange
+                ? { processExchangeSwap }
+                : { refundReference: refundReference.trim() || undefined }),
+            }
+          : {}),
       });
       setPendingAction(null);
       setAdminNote("");
     } catch (error) {
-      setModalError(getErrorMessage(error));
+      setModalError(formatReturnActionError(error));
     }
   };
 
@@ -180,6 +256,11 @@ export default function ReturnsPage() {
   const visibleItems = allItems.filter((item) => matchesFilter(item, filter));
 
   const actionMeta = pendingAction ? ACTION_META[pendingAction.nextStatus] : null;
+  const showCompletionControls =
+    pendingAction !== null &&
+    pendingAction.nextStatus === "COMPLETED" &&
+    pendingAction.item.status === "APPROVED";
+  const isExchangeAction = pendingAction?.item.requestedType === "EXCHANGE_SIZE";
 
   return (
     <div className="space-y-6">
@@ -335,6 +416,11 @@ export default function ReturnsPage() {
                   {visibleItems.map((item) => {
                     const statusMeta = RETURN_STATUS_META[item.status];
                     const contacts = formatContact(item);
+                    const evidenceUrl = safeEvidenceImageUrl(item.evidenceImageUrl);
+                    const showStockBadge =
+                      item.requestedType === "EXCHANGE_SIZE" &&
+                      item.requestedSizeInStock !== null &&
+                      item.requestedSizeInStock !== undefined;
                     const isMutatingThis = statusMutation.isPending && pendingAction?.item.id === item.id;
                     return (
                       <tr
@@ -362,6 +448,13 @@ export default function ReturnsPage() {
                           <span className="font-medium text-charcoal tabular-nums-lining">
                             {formatSizeFlow(item)}
                           </span>
+                          {showStockBadge ? (
+                            <div className="mt-1.5">
+                              <Badge tone={item.requestedSizeInStock ? "success" : "warning"}>
+                                {formatRequestedSizeStock(item)}
+                              </Badge>
+                            </div>
+                          ) : null}
                         </td>
                         <td className="px-4 py-3">
                           <p className="max-w-[280px] whitespace-pre-line break-words text-sm leading-relaxed text-charcoal">
@@ -371,6 +464,9 @@ export default function ReturnsPage() {
                             <p className="mt-1 max-w-[280px] break-words text-xs text-mocha">
                               Ghi chú admin: {item.adminNote}
                             </p>
+                          ) : null}
+                          {evidenceUrl ? (
+                            <EvidenceThumbnail url={evidenceUrl} orderCode={item.orderCode} />
                           ) : null}
                         </td>
                         <td className="px-4 py-3">
@@ -471,6 +567,48 @@ export default function ReturnsPage() {
         }
       >
         <div className="space-y-3">
+          {showCompletionControls ? (
+            <div className="space-y-2">
+              <label className="flex items-start gap-2.5 rounded-xl border border-greige bg-white px-3.5 py-3 text-sm text-charcoal">
+                <input
+                  type="checkbox"
+                  checked={restockReturnedItem}
+                  onChange={(event) => setRestockReturnedItem(event.target.checked)}
+                  disabled={statusMutation.isPending}
+                  className="mt-0.5 h-4 w-4 accent-charcoal"
+                />
+                <span>Tự động nhập lại 1 chiếc vào kho</span>
+              </label>
+              {isExchangeAction ? (
+                <>
+                  <label className="flex items-start gap-2.5 rounded-xl border border-greige bg-white px-3.5 py-3 text-sm text-charcoal">
+                    <input
+                      type="checkbox"
+                      checked={processExchangeSwap}
+                      onChange={(event) => setProcessExchangeSwap(event.target.checked)}
+                      disabled={statusMutation.isPending}
+                      className="mt-0.5 h-4 w-4 accent-charcoal"
+                    />
+                    <span>Tự động trừ kho size mới khi hoàn tất</span>
+                  </label>
+                  {pendingAction?.item.requestedSizeInStock === false ? (
+                    <p className="text-xs text-warning">
+                      Size muốn đổi hiện hết hàng. Bỏ chọn trừ kho nếu vẫn muốn hoàn tất yêu cầu.
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <Input
+                  label="Mã tham chiếu hoàn tiền (tùy chọn)"
+                  value={refundReference}
+                  onChange={(event) => setRefundReference(event.target.value)}
+                  disabled={statusMutation.isPending}
+                  maxLength={120}
+                  placeholder="Ví dụ: SEPAY-20261225-001"
+                />
+              )}
+            </div>
+          ) : null}
           <Textarea
             label="Ghi chú admin (không bắt buộc)"
             rows={3}
