@@ -3,6 +3,7 @@ import type {
   Order,
   OrderStatus,
   OrderSummary,
+  PaymentSession,
   PaymentStatus,
   RefundOrderRequest,
   RefundResponse,
@@ -64,4 +65,11 @@ export function refundOrder(orderCode: string, request: RefundOrderRequest): Pro
     method: "POST",
     body: request,
   });
+}
+
+export function requestPreorderBalance(orderCode: string): Promise<PaymentSession> {
+  return apiRequest<PaymentSession>(
+    `/api/v1/admin/orders/${encodeURIComponent(orderCode)}/preorder/request-balance`,
+    { method: "POST" },
+  );
 }

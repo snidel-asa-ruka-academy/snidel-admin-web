@@ -103,7 +103,7 @@ export default function LoginPage() {
               CỔNG QUẢN TRỊ SNIDEL
             </h1>
             <p className="mt-2 text-sm text-mocha">
-              Chỉ dành cho Nhân viên (STAFF) &amp; Quản trị viên (ADMIN)
+              Dành cho nhân sự nội bộ (STAFF, CSKH, MERCHANDISER &amp; ADMIN)
             </p>
           </div>
 

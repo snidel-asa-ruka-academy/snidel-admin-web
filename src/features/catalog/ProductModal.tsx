@@ -2,6 +2,7 @@
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Check, Loader2, Sparkles } from "lucide-react";
+import { dateTimeLocalToIsoUtc, toDateTimeLocalValue } from "@/lib/datetimeInput";
 import { getErrorMessage, getFieldError } from "@/lib/formErrors";
 import { CATALOG_STATUS_LABELS, EDIT_LABEL_TEXT, slugifyVi } from "@/lib/format";
 import { ApiError } from "@/types/problemDetail";
@@ -124,7 +125,10 @@ type FieldName =
   | "description"
   | "stylingNote"
   | "basePrice"
-  | "status";
+  | "status"
+  | "isPreorder"
+  | "preorderReleaseAt"
+  | "preorderDepositPercent";
 
 const SERVER_FIELDS: FieldName[] = [
   "categoryId",
@@ -136,6 +140,9 @@ const SERVER_FIELDS: FieldName[] = [
   "stylingNote",
   "basePrice",
   "status",
+  "isPreorder",
+  "preorderReleaseAt",
+  "preorderDepositPercent",
 ];
 
 function ProductForm({
@@ -163,6 +170,13 @@ function ProductForm({
   const [stylingNote, setStylingNote] = useState(initial?.stylingNote ?? "");
   const [basePrice, setBasePrice] = useState(initial ? String(initial.basePrice) : "");
   const [status, setStatus] = useState<CatalogStatus>(initial?.status ?? "ACTIVE");
+  const [isPreorder, setIsPreorder] = useState(initial?.isPreorder ?? false);
+  const [preorderReleaseAt, setPreorderReleaseAt] = useState(
+    toDateTimeLocalValue(initial?.preorderReleaseAt),
+  );
+  const [preorderDepositPercent, setPreorderDepositPercent] = useState(
+    String(initial?.preorderDepositPercent ?? 30),
+  );
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -185,6 +199,16 @@ function ProductForm({
     if (basePrice.trim() === "" || !Number.isFinite(parsedBasePrice) || parsedBasePrice < 0) {
       errors.basePrice = "Giá cơ sở phải là số lớn hơn hoặc bằng 0.";
     }
+    const parsedDepositPercent = Number(preorderDepositPercent);
+    if (
+      isPreorder &&
+      (preorderDepositPercent.trim() === "" ||
+        !Number.isInteger(parsedDepositPercent) ||
+        parsedDepositPercent < 10 ||
+        parsedDepositPercent > 100)
+    ) {
+      errors.preorderDepositPercent = "Tỷ lệ đặt cọc phải là số nguyên từ 10 đến 100.";
+    }
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
@@ -205,6 +229,9 @@ function ProductForm({
       stylingNote: stylingNote.trim() || null,
       basePrice: parsedBasePrice,
       status,
+      isPreorder,
+      preorderReleaseAt: isPreorder ? dateTimeLocalToIsoUtc(preorderReleaseAt) : null,
+      preorderDepositPercent: isPreorder ? parsedDepositPercent : null,
     };
 
     setSubmitting(true);
@@ -338,6 +365,50 @@ function ProductForm({
             { value: "HIDDEN", label: CATALOG_STATUS_LABELS.HIDDEN },
           ]}
         />
+      </div>
+
+      <div className="space-y-3 rounded-xl border border-greige bg-cream/60 p-4">
+        <label className="flex min-h-[44px] cursor-pointer items-start gap-2 text-sm text-charcoal">
+          <input
+            type="checkbox"
+            checked={isPreorder}
+            onChange={(event) => setIsPreorder(event.target.checked)}
+            disabled={submitting}
+            className="mt-1 h-4 w-4 rounded border-greige accent-charcoal"
+          />
+          <span>
+            Đặt trước (Pre-order)
+            <span className="mt-1 block text-xs text-mocha">
+              Đơn chứa sản phẩm đặt trước chỉ thanh toán cọc qua SePay.
+            </span>
+          </span>
+        </label>
+        {isPreorder ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Ngày mở bán (tùy chọn)"
+              type="datetime-local"
+              value={preorderReleaseAt}
+              onChange={(event) => setPreorderReleaseAt(event.target.value)}
+              error={fieldErrors.preorderReleaseAt}
+              disabled={submitting}
+              className="tabular-nums-lining"
+            />
+            <Input
+              label="Tỷ lệ đặt cọc (%)"
+              type="number"
+              min={10}
+              max={100}
+              step={1}
+              value={preorderDepositPercent}
+              onChange={(event) => setPreorderDepositPercent(event.target.value)}
+              error={fieldErrors.preorderDepositPercent}
+              hint="Từ 10 đến 100, mặc định 30"
+              disabled={submitting}
+              className="tabular-nums-lining"
+            />
+          </div>
+        ) : null}
       </div>
 
       <AiCopywriterBox

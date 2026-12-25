@@ -3,6 +3,7 @@ import type {
   CatalogStatus,
   EditLabel,
   OrderStatus,
+  OrderType,
   PaymentMethod,
   PaymentStatus,
   ShipmentStatus,
@@ -99,10 +100,18 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   UNPAID: "Chưa thanh toán",
+  PARTIALLY_PAID: "Đã đặt cọc",
   PAID: "Đã thanh toán",
   FAILED: "Thanh toán lỗi",
   PARTIALLY_REFUNDED: "Hoàn một phần",
   REFUNDED: "Đã hoàn tiền",
+};
+
+export const ORDER_TYPE_LABELS: Record<OrderType, string> = {
+  STANDARD: "Tiêu chuẩn",
+  GIFT: "QUÀ TẶNG",
+  PREORDER: "PRE-ORDER",
+  BOPIS: "BOPIS",
 };
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
@@ -120,7 +129,9 @@ export const SHIPMENT_STATUS_LABELS: Record<ShipmentStatus, string> = {
 
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
   ADMIN: "Quản trị viên",
-  STAFF: "Nhân viên",
+  STAFF: "Nhân viên (Full)",
+  CSKH: "Chăm sóc khách hàng",
+  MERCHANDISER: "Merchandiser",
   CUSTOMER: "Khách hàng",
 };
 

@@ -6,11 +6,19 @@ import { formatDateTimeVN, formatVnd, USER_STATUS_LABELS } from "@/lib/format";
 import { getErrorMessage } from "@/lib/formErrors";
 import { userStatusTone } from "@/lib/statusTone";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Modal } from "@/components/ui/Modal";
 import { RefreshButton } from "@/components/ui/RefreshButton";
 import { StateView } from "@/components/ui/StateView";
+import { useAuthStore } from "@/features/auth/authStore";
 import type { AdminCustomer } from "@/features/customers/types";
 import { useAdminCustomersQuery } from "@/features/customers/useCustomerQueries";
+import {
+  adjustCustomerStoreCredit,
+  fetchCustomerLoyalty,
+  type AdminLoyaltyOverview,
+} from "@/features/customers/loyaltyApi";
 
 interface KpiCardProps {
   label: string;
@@ -53,7 +61,56 @@ function matchesSearch(customer: AdminCustomer, query: string): boolean {
 }
 
 export default function CustomersPage() {
+  const role = useAuthStore((s) => s.profile?.role);
   const [search, setSearch] = useState("");
+  const [creditCustomer, setCreditCustomer] = useState<AdminCustomer | null>(null);
+  const [creditOverview, setCreditOverview] = useState<AdminLoyaltyOverview | null>(null);
+  const [creditDelta, setCreditDelta] = useState("");
+  const [creditNote, setCreditNote] = useState("");
+  const [creditError, setCreditError] = useState<string | null>(null);
+  const [creditBusy, setCreditBusy] = useState(false);
+
+  const openCreditModal = async (customer: AdminCustomer) => {
+    setCreditCustomer(customer);
+    setCreditOverview(null);
+    setCreditDelta("");
+    setCreditNote("");
+    setCreditError(null);
+    try {
+      const overview = await fetchCustomerLoyalty(customer.id);
+      setCreditOverview(overview);
+    } catch (err) {
+      setCreditError(getErrorMessage(err));
+    }
+  };
+
+  const handleAdjustCredit = async () => {
+    if (!creditCustomer) return;
+    const amount = Number(creditDelta);
+    if (!Number.isFinite(amount) || amount === 0) {
+      setCreditError("Số tiền điều chỉnh phải khác 0.");
+      return;
+    }
+    if (!creditNote.trim()) {
+      setCreditError("Bắt buộc nhập lý do điều chỉnh ví Store Credit.");
+      return;
+    }
+    setCreditBusy(true);
+    setCreditError(null);
+    try {
+      const updated = await adjustCustomerStoreCredit(creditCustomer.id, {
+        amountDelta: amount,
+        note: creditNote.trim(),
+      });
+      setCreditOverview(updated);
+      setCreditDelta("");
+      setCreditNote("");
+    } catch (err) {
+      setCreditError(getErrorMessage(err));
+    } finally {
+      setCreditBusy(false);
+    }
+  };
 
   const customersQuery = useAdminCustomersQuery();
   const data = customersQuery.data;
@@ -191,6 +248,9 @@ export default function CustomersPage() {
                     <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">
                       Trạng thái
                     </th>
+                    <th className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">
+                      SNIDEL Club
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -225,6 +285,15 @@ export default function CustomersPage() {
                           {USER_STATUS_LABELS[customer.status]}
                         </Badge>
                       </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => void openCreditModal(customer)}
+                        >
+                          Ví &amp; Hạng
+                        </Button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -233,6 +302,80 @@ export default function CustomersPage() {
           )}
         </>
       ) : null}
+
+      <Modal
+        open={Boolean(creditCustomer)}
+        onClose={() => setCreditCustomer(null)}
+        title={creditCustomer ? `SNIDEL Club · ${creditCustomer.fullName}` : "SNIDEL Club"}
+      >
+        <div className="space-y-4">
+          {creditOverview ? (
+            <div className="grid grid-cols-3 gap-3 rounded-xl border border-greige bg-cream/60 p-4 text-sm">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.12em] text-mocha">Hạng</p>
+                <p className="mt-1 font-semibold text-charcoal">{creditOverview.tierDisplayName}</p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.12em] text-mocha">Điểm</p>
+                <p className="mt-1 font-semibold text-charcoal tabular-nums-lining">
+                  {creditOverview.pointsBalance.toLocaleString("vi-VN")}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.12em] text-mocha">Store Credit</p>
+                <p className="mt-1 font-semibold text-charcoal tabular-nums-lining">
+                  {formatVnd(creditOverview.storeCreditBalance)}
+                </p>
+              </div>
+            </div>
+          ) : creditError ? null : (
+            <p className="text-sm text-mocha">Đang tải thông tin ví…</p>
+          )}
+
+          {creditError ? (
+            <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
+              {creditError}
+            </p>
+          ) : null}
+
+          {role === "ADMIN" ? (
+            <div className="space-y-3 border-t border-greige pt-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-mocha">
+                Điều chỉnh ví Store Credit (Ghi Audit Log)
+              </p>
+              <Input
+                label="Số tiền (+/- VND)"
+                type="number"
+                placeholder="VD: 100000 hoặc -50000"
+                value={creditDelta}
+                onChange={(e) => setCreditDelta(e.target.value)}
+                disabled={creditBusy}
+              />
+              <Input
+                label="Lý do điều chỉnh (bắt buộc)"
+                placeholder="VD: Bù lỗi giao hàng đơn SNI-..."
+                value={creditNote}
+                onChange={(e) => setCreditNote(e.target.value)}
+                disabled={creditBusy}
+              />
+              <div className="flex justify-end gap-2">
+                <Button variant="secondary" onClick={() => setCreditCustomer(null)} disabled={creditBusy}>
+                  Đóng
+                </Button>
+                <Button isLoading={creditBusy} onClick={() => void handleAdjustCredit()}>
+                  Lưu điều chỉnh
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex justify-end">
+              <Button variant="secondary" onClick={() => setCreditCustomer(null)}>
+                Đóng
+              </Button>
+            </div>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }

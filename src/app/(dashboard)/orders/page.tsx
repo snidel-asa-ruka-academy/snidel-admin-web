@@ -9,12 +9,14 @@ import {
   formatDateTimeVN,
   formatVnd,
   ORDER_STATUS_LABELS,
+  ORDER_TYPE_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
 } from "@/lib/format";
 import { getErrorMessage } from "@/lib/formErrors";
 import {
   orderStatusTone,
+  orderTypeTone,
   paymentMethodTone,
   paymentStatusTone,
 } from "@/lib/statusTone";
@@ -45,6 +47,7 @@ const ORDER_STATUS_VALUES: OrderStatus[] = [
 
 const PAYMENT_STATUS_VALUES: PaymentStatus[] = [
   "UNPAID",
+  "PARTIALLY_PAID",
   "PAID",
   "FAILED",
   "PARTIALLY_REFUNDED",
@@ -85,7 +88,14 @@ function OrderTable({ items }: { items: OrderSummary[] }) {
               key={order.orderCode}
               className="border-b border-greige/60 transition-colors last:border-b-0 hover:bg-cream/50"
             >
-              <td className="px-4 py-3 font-medium text-charcoal tabular-nums-lining">{order.orderCode}</td>
+              <td className="px-4 py-3">
+                <p className="font-medium text-charcoal tabular-nums-lining">{order.orderCode}</p>
+                {order.orderType && order.orderType !== "STANDARD" ? (
+                  <Badge tone={orderTypeTone(order.orderType)} className="mt-1">
+                    {ORDER_TYPE_LABELS[order.orderType]}
+                  </Badge>
+                ) : null}
+              </td>
               <td className="px-4 py-3">
                 <Badge tone={orderStatusTone(order.status)}>{ORDER_STATUS_LABELS[order.status]}</Badge>
               </td>

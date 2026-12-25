@@ -17,7 +17,7 @@ interface CreateStaffModalProps {
   onCreated?: (user: UserProfile) => void;
 }
 
-type StaffRole = "STAFF" | "ADMIN";
+type StaffRole = "STAFF" | "CSKH" | "MERCHANDISER" | "ADMIN";
 type FieldName = "fullName" | "email" | "password" | "phone" | "role";
 
 const INITIAL_VALUES = {
@@ -168,11 +168,16 @@ export function CreateStaffModal({ open, onClose, onCreated }: CreateStaffModalP
         <Select
           label="Vai trò"
           value={role}
-          onChange={(event) => setRole(event.target.value === "ADMIN" ? "ADMIN" : "STAFF")}
+          onChange={(event) => {
+            const v = event.target.value;
+            setRole(v === "ADMIN" || v === "CSKH" || v === "MERCHANDISER" ? v : "STAFF");
+          }}
           error={fieldErrors.role}
           disabled={submitting}
           options={[
             { value: "STAFF", label: USER_ROLE_LABELS.STAFF },
+            { value: "CSKH", label: USER_ROLE_LABELS.CSKH },
+            { value: "MERCHANDISER", label: USER_ROLE_LABELS.MERCHANDISER },
             { value: "ADMIN", label: USER_ROLE_LABELS.ADMIN },
           ]}
         />

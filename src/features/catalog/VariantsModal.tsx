@@ -133,7 +133,14 @@ function VariantsContent({ product }: { product: ProductSummary }) {
                             ? formatVnd(variant.compareAtPrice)
                             : "—"}
                         </td>
-                        <td className="px-4 py-3 text-right text-charcoal tabular-nums-lining">{variant.stock}</td>
+                        <td className="px-4 py-3 text-right text-charcoal tabular-nums-lining">
+                          {variant.stock}
+                          {(variant.reservedStock ?? 0) > 0 ? (
+                            <span className="block text-xs text-warning">
+                              Đang giữ: {variant.reservedStock}
+                            </span>
+                          ) : null}
+                        </td>
                         <td className="px-4 py-3">
                           <Badge tone={catalogStatusTone(variant.status)}>
                             {CATALOG_STATUS_LABELS[variant.status]}
@@ -213,6 +220,7 @@ const STOCK_MOVEMENT_REASON_LABELS: Record<StockMovementReason, string> = {
   ORDER_PLACED: "Đặt hàng",
   ORDER_CANCELLED: "Hủy đơn (hoàn kho)",
   ORDER_RETURNED: "Hoàn trả",
+  GIFT_CLAIMED: "Nhận quà tặng",
   ADMIN_ADJUSTMENT: "Điều chỉnh thủ công",
 };
 

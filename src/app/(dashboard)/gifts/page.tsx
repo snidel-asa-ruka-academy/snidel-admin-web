@@ -1,35 +1,58 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ExternalLink, Gift, MailCheck, PackageOpen } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, Gift, MailCheck, PackageOpen, Wallet } from "lucide-react";
 import { formatDateTimeVN } from "@/lib/format";
 import { getErrorMessage } from "@/lib/formErrors";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { RefreshButton } from "@/components/ui/RefreshButton";
 import { StateView } from "@/components/ui/StateView";
-import type { AdminGift, GiftStatus } from "@/features/gifts/types";
+import type { AdminGift, GiftPaymentStatus, GiftStatus } from "@/features/gifts/types";
 import { useAdminGiftsQuery } from "@/features/gifts/useGiftQueries";
 
 const STORE_WEB_ORIGIN = "https://snidel-store-web.vercel.app";
 
 type StatusFilter = "ALL" | GiftStatus;
 
-const FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
-  { value: "ALL", label: "Tất cả" },
-  { value: "PENDING_CLAIM", label: "Chờ người nhận" },
-  { value: "CLAIMED", label: "Đã nhận" },
-];
-
 const GIFT_STATUS_LABELS: Record<GiftStatus, string> = {
+  PENDING_PAYMENT: "Chờ thanh toán",
+  PAID_PENDING_CLAIM: "Đã thanh toán — chờ nhận",
   PENDING_CLAIM: "Chờ người nhận",
   CLAIMED: "Đã nhận",
+  EXPIRED: "Hết hạn",
 };
 
-const GIFT_STATUS_TONES: Record<GiftStatus, "warning" | "success"> = {
+const GIFT_STATUS_TONES: Record<GiftStatus, BadgeTone> = {
+  PENDING_PAYMENT: "warning",
+  PAID_PENDING_CLAIM: "info",
   PENDING_CLAIM: "warning",
   CLAIMED: "success",
+  EXPIRED: "neutral",
 };
 
+const FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
+  { value: "ALL", label: "Tất cả" },
+  { value: "PENDING_PAYMENT", label: GIFT_STATUS_LABELS.PENDING_PAYMENT },
+  { value: "PAID_PENDING_CLAIM", label: GIFT_STATUS_LABELS.PAID_PENDING_CLAIM },
+  { value: "PENDING_CLAIM", label: GIFT_STATUS_LABELS.PENDING_CLAIM },
+  { value: "CLAIMED", label: GIFT_STATUS_LABELS.CLAIMED },
+  { value: "EXPIRED", label: GIFT_STATUS_LABELS.EXPIRED },
+];
+
+const GIFT_PAYMENT_LABELS: Record<GiftPaymentStatus, string> = {
+  UNPAID: "Chưa thanh toán",
+  PAID: "Đã thanh toán",
+  REFUNDED: "Đã hoàn tiền",
+  EXPIRED: "Hết hạn",
+};
+
+const GIFT_PAYMENT_TONES: Record<GiftPaymentStatus, BadgeTone> = {
+  UNPAID: "warning",
+  PAID: "success",
+  REFUNDED: "neutral",
+  EXPIRED: "danger",
+};
 
 interface KpiCardProps {
   label: string;
@@ -70,7 +93,10 @@ export default function GiftsPage() {
   const data = giftsQuery.data;
   const allGifts = data ?? [];
   const totalCount = allGifts.length;
-  const pendingCount = allGifts.filter((gift) => gift.status === "PENDING_CLAIM").length;
+  const pendingPaymentCount = allGifts.filter((gift) => gift.status === "PENDING_PAYMENT").length;
+  const awaitingClaimCount = allGifts.filter(
+    (gift) => gift.status === "PAID_PENDING_CLAIM" || gift.status === "PENDING_CLAIM",
+  ).length;
   const claimedCount = allGifts.filter((gift) => gift.status === "CLAIMED").length;
   const visibleGifts = filter === "ALL" ? allGifts : allGifts.filter((gift) => gift.status === filter);
 
@@ -80,7 +106,7 @@ export default function GiftsPage() {
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-charcoal md:text-[28px]">Quà tặng</h2>
           <p className="mt-1 text-sm text-mocha">
-            Theo dõi thiệp quà tặng đã tạo và trạng thái người nhận khai thác.
+            Theo dõi thiệp quà tặng trả trước và trạng thái người nhận khai thác.
           </p>
         </div>
         <RefreshButton
@@ -103,7 +129,7 @@ export default function GiftsPage() {
 
       {!giftsQuery.isLoading && !giftsQuery.isError && data ? (
         <>
-          <section aria-label="Thống kê quà tặng" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <section aria-label="Thống kê quà tặng" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <KpiCard
               label="Tổng quà tặng"
               value={totalCount.toLocaleString("vi-VN")}
@@ -112,9 +138,16 @@ export default function GiftsPage() {
               accentColor="#1F1B1A"
             />
             <KpiCard
+              label="Chờ thanh toán"
+              value={pendingPaymentCount.toLocaleString("vi-VN")}
+              hint="Thiệp chưa hoàn tất thanh toán"
+              icon={<Wallet className="h-4 w-4" />}
+              accentColor="#9A6700"
+            />
+            <KpiCard
               label="Chờ người nhận"
-              value={pendingCount.toLocaleString("vi-VN")}
-              hint="Thiệp chưa được người nhận khai thác"
+              value={awaitingClaimCount.toLocaleString("vi-VN")}
+              hint="Thiệp đã thanh toán / chờ khai thác"
               icon={<PackageOpen className="h-4 w-4" />}
               accentColor="#C79A4B"
             />
@@ -131,7 +164,7 @@ export default function GiftsPage() {
             <div
               role="group"
               aria-label="Lọc theo trạng thái quà tặng"
-              className="inline-flex items-center gap-1 rounded-full border border-greige bg-white p-1"
+              className="inline-flex flex-wrap items-center gap-1 rounded-full border border-greige bg-white p-1"
             >
               {FILTER_OPTIONS.map((option) => {
                 const active = filter === option.value;
@@ -169,7 +202,7 @@ export default function GiftsPage() {
             />
           ) : (
             <div className="overflow-x-auto rounded-2xl border border-greige bg-white">
-              <table className="w-full min-w-[1120px] text-left text-sm">
+              <table className="w-full min-w-[1320px] text-left text-sm">
                 <thead className="border-b border-greige bg-cream/80">
                   <tr>
                     <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">
@@ -191,7 +224,13 @@ export default function GiftsPage() {
                       Trạng thái
                     </th>
                     <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">
-                      Ngày tạo / nhận
+                      Thanh toán
+                    </th>
+                    <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">
+                      Mẫu thiệp / Đơn
+                    </th>
+                    <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">
+                      Thời gian
                     </th>
                     <th className="px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-mocha">
                       Thiệp
@@ -238,9 +277,32 @@ export default function GiftsPage() {
                         </Badge>
                       </td>
                       <td className="px-4 py-3">
-                        <p className="text-xs text-mocha tabular-nums-lining">{formatDateTimeVN(gift.createdAt)}</p>
+                        <Badge tone={GIFT_PAYMENT_TONES[gift.paymentStatus] ?? "neutral"}>
+                          {GIFT_PAYMENT_LABELS[gift.paymentStatus] ?? gift.paymentStatus}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="text-xs text-charcoal">Mẫu {gift.cardTheme || "—"}</p>
+                        {gift.orderCode ? (
+                          <Link
+                            href={`/orders/${encodeURIComponent(gift.orderCode)}`}
+                            className="font-mono text-xs font-medium text-charcoal underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal"
+                          >
+                            {gift.orderCode}
+                          </Link>
+                        ) : (
+                          <p className="text-xs text-mocha">Không có đơn</p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
                         <p className="text-xs text-mocha tabular-nums-lining">
                           Nhận: {gift.claimedAt ? formatDateTimeVN(gift.claimedAt) : "—"}
+                        </p>
+                        <p className="text-xs text-mocha tabular-nums-lining">
+                          Gửi: {gift.scheduledSendAt ? formatDateTimeVN(gift.scheduledSendAt) : "—"}
+                        </p>
+                        <p className="text-xs text-mocha tabular-nums-lining">
+                          Hết hạn: {gift.expiresAt ? formatDateTimeVN(gift.expiresAt) : "—"}
                         </p>
                       </td>
                       <td className="px-4 py-3">

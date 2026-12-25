@@ -1,6 +1,7 @@
 import type {
   CatalogStatus,
   OrderStatus,
+  OrderType,
   PaymentMethod,
   PaymentStatus,
   ShipmentStatus,
@@ -29,12 +30,26 @@ export function paymentStatusTone(status: PaymentStatus): BadgeTone {
   switch (status) {
     case "PAID":
       return "success";
+    case "PARTIALLY_PAID":
+      return "info";
     case "UNPAID":
     case "PARTIALLY_REFUNDED":
       return "warning";
     case "FAILED":
       return "danger";
     case "REFUNDED":
+      return "neutral";
+  }
+}
+
+export function orderTypeTone(orderType: OrderType): BadgeTone {
+  switch (orderType) {
+    case "GIFT":
+      return "info";
+    case "PREORDER":
+      return "warning";
+    case "STANDARD":
+    case "BOPIS":
       return "neutral";
   }
 }
@@ -62,7 +77,10 @@ export function userRoleTone(role: UserRole): BadgeTone {
     case "ADMIN":
       return "success";
     case "STAFF":
+    case "MERCHANDISER":
       return "info";
+    case "CSKH":
+      return "warning";
     case "CUSTOMER":
       return "neutral";
   }

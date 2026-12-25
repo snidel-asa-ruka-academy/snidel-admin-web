@@ -15,6 +15,7 @@ import {
   getOrderDetail,
   listAdminOrders,
   refundOrder,
+  requestPreorderBalance,
   transitionOrderStatus,
   updateShipment,
 } from "./orderApi";
@@ -132,6 +133,16 @@ export function useRefundOrderMutation(orderCode: string) {
   const invalidate = useInvalidateOrderRelated(orderCode);
   return useMutation({
     mutationFn: (request: RefundOrderRequest) => refundOrder(orderCode, request),
+    onSuccess: () => {
+      invalidate();
+    },
+  });
+}
+
+export function useRequestPreorderBalanceMutation(orderCode: string) {
+  const invalidate = useInvalidateOrderRelated(orderCode);
+  return useMutation({
+    mutationFn: () => requestPreorderBalance(orderCode),
     onSuccess: () => {
       invalidate();
     },

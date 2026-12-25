@@ -1,4 +1,4 @@
-export type UserRole = "CUSTOMER" | "STAFF" | "ADMIN";
+export type UserRole = "CUSTOMER" | "STAFF" | "CSKH" | "MERCHANDISER" | "ADMIN";
 
 export type UserStatus = "ACTIVE" | "LOCKED";
 
@@ -19,10 +19,15 @@ export type PaymentMethod = "COD" | "SEPAY";
 
 export type PaymentStatus =
   | "UNPAID"
+  | "PARTIALLY_PAID"
   | "PAID"
   | "FAILED"
   | "PARTIALLY_REFUNDED"
   | "REFUNDED";
+
+export type OrderType = "STANDARD" | "GIFT" | "PREORDER" | "BOPIS";
+
+export type FulfillmentGroup = "READY" | "PREORDER";
 
 export type PaymentTransactionType = "PAYMENT" | "REFUND";
 
@@ -77,7 +82,7 @@ export interface AdminCreateUserRequest {
   fullName: string;
   phone?: string | null;
   password: string;
-  role: "STAFF" | "ADMIN";
+  role: "STAFF" | "CSKH" | "MERCHANDISER" | "ADMIN";
 }
 
 export interface AdminUpdateUserRequest {
@@ -135,6 +140,7 @@ export type StockMovementReason =
   | "ORDER_PLACED"
   | "ORDER_CANCELLED"
   | "ORDER_RETURNED"
+  | "GIFT_CLAIMED"
   | "ADMIN_ADJUSTMENT";
 
 export interface StockMovement {
@@ -160,6 +166,7 @@ export interface ProductVariant {
   price: number;
   compareAtPrice?: number | null;
   stock: number;
+  reservedStock?: number;
   status: CatalogStatus;
 }
 
@@ -186,6 +193,9 @@ export interface ProductSummary {
   inStock: boolean;
   totalStock?: number;
   status: CatalogStatus;
+  isPreorder?: boolean;
+  preorderReleaseAt?: string | null;
+  preorderDepositPercent?: number | null;
 }
 
 export interface ProductDetail {
@@ -201,6 +211,9 @@ export interface ProductDetail {
   status: CatalogStatus;
   variants: ProductVariant[];
   images: ProductImage[];
+  isPreorder?: boolean;
+  preorderReleaseAt?: string | null;
+  preorderDepositPercent?: number | null;
 }
 
 export interface UpsertProductRequest {
@@ -213,6 +226,9 @@ export interface UpsertProductRequest {
   stylingNote?: string | null;
   basePrice: number;
   status?: CatalogStatus;
+  isPreorder?: boolean;
+  preorderReleaseAt?: string | null;
+  preorderDepositPercent?: number | null;
 }
 
 export interface OrderItem {
@@ -227,6 +243,7 @@ export interface OrderItem {
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+  fulfillmentGroup?: FulfillmentGroup;
 }
 
 export interface OrderStatusHistoryItem {
@@ -254,6 +271,7 @@ export interface Shipment {
 export interface Order {
   orderCode: string;
   status: OrderStatus;
+  orderType?: OrderType;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   paymentExpiresAt?: string | null;
@@ -261,6 +279,9 @@ export interface Order {
   shippingFee: number;
   discountAmount: number;
   totalAmount: number;
+  depositAmount?: number;
+  remainingAmount?: number;
+  balanceDueAt?: string | null;
   recipientName: string;
   recipientPhone: string;
   shippingAddress: string;
@@ -276,11 +297,22 @@ export interface Order {
 export interface OrderSummary {
   orderCode: string;
   status: OrderStatus;
+  orderType?: OrderType;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   totalAmount: number;
+  depositAmount?: number;
+  remainingAmount?: number;
+  balanceDueAt?: string | null;
   itemCount: number;
   createdAt: string;
+}
+
+export interface PaymentSession {
+  provider: PaymentMethod;
+  requiresRedirect: boolean;
+  checkoutUrl?: string | null;
+  formFields?: Record<string, string> | null;
 }
 
 export interface TransitionOrderStatusRequest {

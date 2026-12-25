@@ -9,11 +9,13 @@ import {
   FolderTree,
   Gift,
   LayoutDashboard,
+  LineChart,
   LogOut,
   Menu,
   MessageSquareText,
   Package,
   RotateCcw,
+  ShieldCheck,
   ShoppingBag,
   Ticket,
   UserCheck,
@@ -28,27 +30,31 @@ import { USER_ROLE_LABELS } from "@/lib/format";
 import { userRoleTone } from "@/lib/statusTone";
 import { Badge } from "@/components/ui/Badge";
 import { useAuthStore } from "@/features/auth/authStore";
+import { useAdminRealtime } from "@/features/realtime/useAdminRealtime";
 
 interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
   adminOnly?: boolean;
+  allowedRoles?: readonly ("STAFF" | "CSKH" | "MERCHANDISER" | "ADMIN")[];
 }
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Tổng quan", icon: LayoutDashboard },
   { href: "/orders", label: "Đơn hàng", icon: ShoppingBag },
   { href: "/restock", label: "Chờ hàng về", icon: BellRing },
-  { href: "/returns", label: "Đổi / Trả hàng", icon: RotateCcw },
-  { href: "/products", label: "Sản phẩm", icon: Package },
-  { href: "/categories", label: "Danh mục", icon: FolderTree },
-  { href: "/vouchers", label: "Voucher", icon: Ticket },
-  { href: "/reviews", label: "Đánh giá", icon: MessageSquareText },
-  { href: "/lookbooks", label: "My Select", icon: BookOpen, adminOnly: true },
-  { href: "/gifts", label: "Quà tặng", icon: Gift, adminOnly: true },
-  { href: "/fit-check", label: "Hỏi bạn thân", icon: Waypoints, adminOnly: true },
-  { href: "/customers", label: "Khách hàng", icon: UserCheck },
+  { href: "/returns", label: "Đổi / Trả hàng", icon: RotateCcw, allowedRoles: ["ADMIN", "CSKH"] },
+  { href: "/products", label: "Sản phẩm", icon: Package, allowedRoles: ["ADMIN", "STAFF", "MERCHANDISER"] },
+  { href: "/categories", label: "Danh mục", icon: FolderTree, allowedRoles: ["ADMIN", "STAFF", "MERCHANDISER"] },
+  { href: "/vouchers", label: "Voucher", icon: Ticket, allowedRoles: ["ADMIN", "MERCHANDISER"] },
+  { href: "/reviews", label: "Đánh giá", icon: MessageSquareText, allowedRoles: ["ADMIN", "CSKH"] },
+  { href: "/lookbooks", label: "My Select", icon: BookOpen, allowedRoles: ["ADMIN", "MERCHANDISER"] },
+  { href: "/gifts", label: "Quà tặng", icon: Gift, allowedRoles: ["ADMIN", "CSKH", "MERCHANDISER"] },
+  { href: "/fit-check", label: "Hỏi bạn thân", icon: Waypoints, allowedRoles: ["ADMIN", "CSKH", "MERCHANDISER"] },
+  { href: "/customers", label: "Khách hàng", icon: UserCheck, allowedRoles: ["ADMIN", "CSKH"] },
+  { href: "/analytics", label: "Funnel Analytics", icon: LineChart, allowedRoles: ["ADMIN", "MERCHANDISER"] },
+  { href: "/audit-logs", label: "Nhật ký kiểm toán", icon: ShieldCheck, adminOnly: true },
   { href: "/users", label: "Tài khoản nhân sự", icon: Users, adminOnly: true },
 ];
 
@@ -66,6 +72,8 @@ function resolvePageTitle(pathname: string): string {
   if (pathname.startsWith("/gifts")) return "Quà tặng";
   if (pathname.startsWith("/fit-check")) return "Hỏi bạn thân";
   if (pathname.startsWith("/customers")) return "Khách hàng";
+  if (pathname.startsWith("/analytics")) return "Funnel Analytics";
+  if (pathname.startsWith("/audit-logs")) return "Nhật ký kiểm toán";
   if (pathname.startsWith("/users")) return "Tài khoản nhân sự";
   return "Quản trị nội bộ";
 }
@@ -82,13 +90,21 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const profile = useAuthStore((state) => state.profile);
   const resetSession = useAuthStore((state) => state.resetSession);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { toasts, dismissToast, status: realtimeStatus } = useAdminRealtime(Boolean(profile));
 
   useEffect(() => {
     setDrawerOpen(false);
   }, [pathname]);
 
-  const isAdmin = profile?.role === "ADMIN";
-  const navItems = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
+  const role = profile?.role;
+  const isAdmin = role === "ADMIN";
+  const navItems = NAV_ITEMS.filter((item) => {
+    if (item.adminOnly && !isAdmin) return false;
+    if (item.allowedRoles && role && role !== "CUSTOMER") {
+      return item.allowedRoles.includes(role);
+    }
+    return true;
+  });
   const pageTitle = resolvePageTitle(pathname);
 
   const handleLogout = () => {
@@ -186,6 +202,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2 sm:gap-3">
             {profile ? (
               <>
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full border border-greige bg-white px-2.5 py-1 text-[11px] font-medium text-mocha"
+                  title={
+                    realtimeStatus === "live"
+                      ? "Đang nhận thông báo thời gian thực"
+                      : "Tự động làm mới khi kết nối lại"
+                  }
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      realtimeStatus === "live" ? "bg-success" : "bg-warning"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {realtimeStatus === "live" ? "Trực tiếp" : "Tự động làm mới"}
+                </span>
                 <div className="hidden text-right sm:block">
                   <p className="max-w-[180px] truncate text-sm font-medium text-charcoal">
                     {profile.fullName}
@@ -209,6 +241,46 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
         <main className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8 print:max-w-none print:p-0">{children}</main>
       </div>
+
+      {profile && toasts.length > 0 ? (
+        <div
+          role="region"
+          aria-label="Thông báo thời gian thực"
+          className="fixed bottom-4 right-4 z-50 flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2 print:hidden"
+        >
+          {toasts.map((toast) => (
+            <div
+              key={toast.id}
+              role="status"
+              className="rounded-2xl border border-greige bg-ivory p-3.5 shadow-lg"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-charcoal">{toast.title}</p>
+                  {toast.message ? <p className="mt-0.5 text-xs text-mocha">{toast.message}</p> : null}
+                  {toast.orderCode ? (
+                    <Link
+                      href={`/orders/${encodeURIComponent(toast.orderCode)}`}
+                      onClick={() => dismissToast(toast.id)}
+                      className="mt-1 inline-block text-xs font-medium text-charcoal underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal"
+                    >
+                      Xem đơn {toast.orderCode}
+                    </Link>
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => dismissToast(toast.id)}
+                  aria-label="Đóng thông báo"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-mocha transition-colors hover:bg-beige/60 hover:text-charcoal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-charcoal"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

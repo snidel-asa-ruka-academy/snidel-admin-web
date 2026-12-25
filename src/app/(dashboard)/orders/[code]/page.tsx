@@ -9,6 +9,7 @@ import {
   formatDateTimeVN,
   formatVnd,
   ORDER_STATUS_LABELS,
+  ORDER_TYPE_LABELS,
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
   resolveProductImageUrl,
@@ -17,11 +18,13 @@ import {
 import { getErrorMessage } from "@/lib/formErrors";
 import {
   orderStatusTone,
+  orderTypeTone,
   paymentMethodTone,
   paymentStatusTone,
   shipmentStatusTone,
 } from "@/lib/statusTone";
 import type { Shipment, TransitionOrderStatusRequest } from "@/types/api";
+import { dispatchOrderShipment } from "@/features/analytics/analyticsApi";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -33,6 +36,7 @@ import { ShipmentModal } from "@/features/orders/ShipmentModal";
 import {
   useCreateShipmentMutation,
   useOrderDetailQuery,
+  useRequestPreorderBalanceMutation,
   useTransitionOrderStatusMutation,
 } from "@/features/orders/useOrderQueries";
 
@@ -51,6 +55,7 @@ export default function OrderDetailPage() {
 
   const transitionMutation = useTransitionOrderStatusMutation(orderCode);
   const createShipmentMutation = useCreateShipmentMutation(orderCode);
+  const requestBalanceMutation = useRequestPreorderBalanceMutation(orderCode);
 
   const [feedback, setFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -99,15 +104,17 @@ export default function OrderDetailPage() {
     setBusyAction("confirm");
     const ok = await submitTransition({ targetStatus: "CONFIRMED" }, "Đã xác nhận đơn hàng.");
     const currentOrder = detailQuery.data;
-    if (ok && currentOrder && (currentOrder.shipments?.length ?? 0) === 0) {
+    // Gift shadow orders only get items/address after the recipient claims; no early shipment.
+    if (
+      ok &&
+      currentOrder &&
+      currentOrder.orderType !== "GIFT" &&
+      (currentOrder.shipments?.length ?? 0) === 0
+    ) {
       try {
-        await createShipmentMutation.mutateAsync({
-          carrier: "GHN",
-          trackingCode: `VD-${currentOrder.orderCode}`,
-          shippingFeeActual: currentOrder.shippingFee ?? 0,
-          codAmount: currentOrder.paymentMethod === "COD" ? currentOrder.totalAmount : 0,
-        });
-        setFeedback(`Đã xác nhận đơn hàng và tự động tạo vận đơn GHN (VD-${currentOrder.orderCode}).`);
+        const dispatched = await dispatchOrderShipment(currentOrder.orderCode);
+        void detailQuery.refetch();
+        setFeedback(`Đã xác nhận đơn hàng. ${dispatched.message}`);
       } catch (error) {
         setActionError(
           `Đã xác nhận đơn hàng nhưng tự động tạo vận đơn thất bại: ${getErrorMessage(error)}`,
@@ -121,6 +128,24 @@ export default function OrderDetailPage() {
     setBusyAction("complete");
     await submitTransition({ targetStatus: "COMPLETED" }, "Đã hoàn tất đơn hàng.");
     setBusyAction(null);
+  };
+
+  const handleRequestPreorderBalance = async () => {
+    setActionError(null);
+    setFeedback(null);
+    setBusyAction("balance");
+    try {
+      const session = await requestBalanceMutation.mutateAsync();
+      setFeedback(
+        session.checkoutUrl
+          ? `Đã gửi yêu cầu thanh toán phần còn lại. Link thanh toán SePay: ${session.checkoutUrl}`
+          : "Đã gửi yêu cầu thanh toán phần còn lại và thông báo cho khách hàng.",
+      );
+    } catch (error) {
+      setActionError(getErrorMessage(error));
+    } finally {
+      setBusyAction(null);
+    }
   };
 
   const openReject = () => {
@@ -206,6 +231,10 @@ export default function OrderDetailPage() {
   const history = order.statusHistory ?? [];
   const hasReturnedShipment = shipments.some((shipment) => shipment.status === "RETURNED");
   const canRefund = order.paymentStatus === "PAID" || order.paymentStatus === "PARTIALLY_REFUNDED";
+  const isGiftPendingClaim = order.orderType === "GIFT" && order.status === "PENDING";
+  const isPreorder = order.orderType === "PREORDER";
+  const canRequestBalance =
+    isPreorder && order.paymentStatus === "PARTIALLY_PAID" && (order.remainingAmount ?? 0) > 0;
   const hasPrimaryActions =
     order.status === "PENDING" || order.status === "CONFIRMED" || order.status === "SHIPPING";
 
@@ -231,6 +260,9 @@ export default function OrderDetailPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {order.orderType && order.orderType !== "STANDARD" ? (
+              <Badge tone={orderTypeTone(order.orderType)}>{ORDER_TYPE_LABELS[order.orderType]}</Badge>
+            ) : null}
             <Badge tone={orderStatusTone(order.status)}>{ORDER_STATUS_LABELS[order.status]}</Badge>
             <Badge tone={paymentMethodTone(order.paymentMethod)}>
               {PAYMENT_METHOD_LABELS[order.paymentMethod]}
@@ -274,6 +306,15 @@ export default function OrderDetailPage() {
           </div>
         ) : null}
 
+        {isGiftPendingClaim ? (
+          <div
+            role="note"
+            className="rounded-xl border border-greige bg-sky/40 px-3.5 py-3 text-sm text-charcoal"
+          >
+            Đơn quà tặng — đang chờ người nhận chọn size và địa chỉ
+          </div>
+        ) : null}
+
         {!hasPrimaryActions && !canRefund ? (
           <p className="text-sm text-mocha">
             Đơn hàng đã ở trạng thái kết thúc, không còn thao tác chuyển trạng thái khả dụng.
@@ -306,7 +347,12 @@ export default function OrderDetailPage() {
             <>
               <Button
                 onClick={() => setShipmentModal({ open: true, shipment: null })}
-                disabled={busyAction !== null}
+                disabled={busyAction !== null || isGiftPendingClaim}
+                title={
+                  isGiftPendingClaim
+                    ? "Người nhận chưa chọn size và địa chỉ giao hàng."
+                    : undefined
+                }
               >
                 <Truck className="h-4 w-4" aria-hidden="true" />
                 Tạo vận đơn giao hàng
@@ -346,6 +392,17 @@ export default function OrderDetailPage() {
                 Giao thất bại
               </Button>
             </>
+          ) : null}
+
+          {canRequestBalance ? (
+            <Button
+              variant="secondary"
+              onClick={() => void handleRequestPreorderBalance()}
+              isLoading={busyAction === "balance"}
+              disabled={busyAction !== null}
+            >
+              Gửi yêu cầu thanh toán phần còn lại
+            </Button>
           ) : null}
 
           {canRefund ? (
@@ -398,6 +455,21 @@ export default function OrderDetailPage() {
             <InfoRow label="Tổng thanh toán">
               <span className="font-semibold tabular-nums-lining">{formatVnd(order.totalAmount)}</span>
             </InfoRow>
+            {isPreorder ? (
+              <>
+                <InfoRow label="Tiền đặt cọc">
+                  <span className="tabular-nums-lining">{formatVnd(order.depositAmount ?? 0)}</span>
+                </InfoRow>
+                <InfoRow label="Còn phải thu">
+                  <span className="tabular-nums-lining">{formatVnd(order.remainingAmount ?? 0)}</span>
+                </InfoRow>
+                {order.balanceDueAt ? (
+                  <InfoRow label="Hạn thanh toán phần còn lại">
+                    <span className="tabular-nums-lining">{formatDateTimeVN(order.balanceDueAt)}</span>
+                  </InfoRow>
+                ) : null}
+              </>
+            ) : null}
             {order.paymentExpiresAt ? (
               <InfoRow label="Hết hạn thanh toán">
                 <span className="tabular-nums-lining">{formatDateTimeVN(order.paymentExpiresAt)}</span>
@@ -456,6 +528,14 @@ export default function OrderDetailPage() {
                       <span className="tabular-nums-lining">
                         {item.colorName} / {item.size}
                       </span>
+                      {item.fulfillmentGroup ? (
+                        <Badge
+                          tone={item.fulfillmentGroup === "PREORDER" ? "warning" : "neutral"}
+                          className="mt-1"
+                        >
+                          {item.fulfillmentGroup === "PREORDER" ? "PRE-ORDER" : "Sẵn hàng"}
+                        </Badge>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3 text-right text-charcoal tabular-nums-lining">
                       {formatVnd(item.unitPrice)}
